@@ -11,14 +11,15 @@ def _css_block(haystack: str, selector: str) -> str:
     return haystack[start:end]
 
 
-def test_phone_history_notes_clamped_and_escaped() -> None:
-    """History list shows a single-line escaped preview that cannot widen the row."""
+def test_phone_history_notes_show_all_lines_escaped() -> None:
+    """History rows show every note line; width stays fixed; HTML stays escaped."""
     notes = _css_block(STATUS_HTML, ".history .history-notes {")
-    assert "white-space: nowrap" in notes
-    assert "text-overflow: ellipsis" in notes
-    assert "overflow: hidden" in notes
+    assert "white-space: pre-line" in notes
     assert "overflow-wrap: anywhere" in notes
     assert "min-width: 0" in notes
+    assert "max-width: 100%" in notes
+    assert "white-space: nowrap" not in notes
+    assert "text-overflow: ellipsis" not in notes
 
     li = _css_block(STATUS_HTML, ".history li {")
     assert "min-width: 0" in li
