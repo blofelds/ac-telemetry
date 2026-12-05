@@ -94,6 +94,8 @@ _ACCURACY_HELPER_HTML = """<!DOCTYPE html>
       background: var(--panel); border: 1px solid var(--line);
       border-radius: 6px; padding: 0.55rem 0.85rem;
       font-size: 0.9rem;
+      min-width: 0;
+      overflow-wrap: anywhere;
     }
     .session-notes.visible { display: block; }
     .session-notes.empty { color: var(--muted); }
@@ -101,7 +103,11 @@ _ACCURACY_HELPER_HTML = """<!DOCTYPE html>
       display: block; font-size: 0.72rem; color: var(--muted);
       text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.25rem;
     }
-    #session-notes-body { white-space: pre-wrap; }
+    #session-notes-body {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      min-width: 0;
+    }
     .legend {
       color: var(--muted); font-size: 0.8rem; margin: 0 0 0.75rem; max-width: 960px;
     }
