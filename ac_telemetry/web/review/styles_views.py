@@ -124,6 +124,7 @@ REVIEW_VIEWS_CSS = """
     }
 
     .session-list { display: flex; flex-direction: column; gap: 8px; }
+    .session-block { display: flex; flex-direction: column; gap: 0; }
     .session-item {
       border: 1px solid var(--border);
       background: var(--surface-muted);
@@ -140,6 +141,20 @@ REVIEW_VIEWS_CSS = """
       color: var(--text);
     }
     .session-item:hover { border-color: var(--accent); }
+    .session-item[aria-expanded="true"] {
+      border-bottom-left-radius: 0;
+      border-bottom-right-radius: 0;
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .session-detail-popunder {
+      border: 1px solid var(--accent);
+      border-top: 0;
+      border-radius: 0 0 8px 8px;
+      background: var(--surface);
+      padding: 10px 12px 12px;
+    }
+    .session-detail-popunder[hidden] { display: none; }
     .session-item-main { min-width: 0; flex: 1; }
     .session-item-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 3px; }
     .session-item-title { font-size: 13px; font-weight: 600; color: var(--text); }
@@ -198,7 +213,8 @@ REVIEW_VIEWS_CSS = """
     .detail-stat .k { font-size: 10px; color: var(--text-muted); text-transform: uppercase; }
     .detail-stat .v { font-size: 13px; font-weight: 600; color: var(--text); margin-top: 2px; }
     .detail-stat .v.best { color: var(--green); font-weight: 700; }
-    .lap-scroll { max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; font-variant-numeric: tabular-nums; }
+    /* Full lap list — no inner scroll window; page scrolls instead. */
+    .lap-list { display: flex; flex-direction: column; gap: 4px; font-variant-numeric: tabular-nums; }
     .lap-row {
       display: flex;
       justify-content: space-between;
