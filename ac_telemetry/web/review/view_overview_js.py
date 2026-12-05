@@ -136,6 +136,7 @@ REVIEW_OVERVIEW_JS = r"""
                   "</span>" +
                   helpers.renderTypePill(s.effective_type, s.is_legacy_blank_type) +
                   gtTag +
+                  helpers.renderSessionHash(s) +
                   emptyTag +
                 "</div>" +
                 '<div class="session-item-notes">' +
