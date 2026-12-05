@@ -176,7 +176,9 @@ REVIEW_PROGRESSION_JS = r"""
       const mSec = s.median_ms != null ? s.median_ms / 1000 : null;
       if (bSec != null) { nums.push(bSec); if (bSec < runningPbSec) runningPbSec = bSec; }
       if (mSec != null) nums.push(mSec);
-      categories.push(s.date_label + " (" + s.effective_type.toUpperCase() + ")");
+      categories.push(
+        s.date_label + " (" + (s.effective_type === "r" ? "Race" : "Practice") + ")"
+      );
       bestVals.push(bSec);
       medVals.push(mSec);
       pbVals.push(Number.isFinite(runningPbSec) ? runningPbSec : null);
