@@ -27,7 +27,9 @@ class SessionCreate(BaseModel):
     track: str = Field(default="", max_length=120)
     car: str = Field(default="", max_length=120)
     notes: str = Field(default="", max_length=2000)
-    # Phone "Race" checkbox: true → session_type ``r``, false/omit → ``p``.
+    # Preferred: ``p`` / ``r`` / ``t`` (practice / race / technique).
+    session_type: str = Field(default="", max_length=32)
+    # Legacy phone checkbox: true → ``r``, false/omit → ``p`` when session_type blank.
     race: bool = False
 
 
@@ -574,6 +576,7 @@ def create_app(
                 car=body.car,
                 notes=body.notes,
                 race=body.race,
+                session_type=body.session_type,
                 stats=capture.stats,
             )
         except SessionConflict as exc:

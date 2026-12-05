@@ -18,6 +18,7 @@ REVIEW_BASE_CSS = """
       --amber-soft: #2b2110;
       --red: #ef4444;
       --purple: #a78bfa;
+      --purple-soft: #231b33;
       --grid: #1f2736;
     }
     :root[data-theme="light"] {
@@ -35,6 +36,7 @@ REVIEW_BASE_CSS = """
       --amber-soft: #fef3e2;
       --red: #dc2626;
       --purple: #7c3aed;
+      --purple-soft: #f3eefc;
       --grid: #e6eaf0;
     }
     * { box-sizing: border-box; }

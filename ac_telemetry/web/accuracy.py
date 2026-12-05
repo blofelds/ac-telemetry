@@ -289,10 +289,25 @@ _ACCURACY_HELPER_HTML = """<!DOCTYPE html>
       }
     }
 
+    function sessionTypeWord(value) {
+      if (value === "r") return "Race";
+      if (value === "t") return "Technique";
+      return "Practice";
+    }
+
     function sessionLabel(s, id) {
-      // Accuracy picker A: track · car · DD/MM HH:MM · hash4 [· GT confirmed].
+      // Accuracy picker A: track · car · type · DD/MM HH:MM · hash4 [· GT confirmed].
       // Hash sits between the short stamp and the confirmed suffix.
       let label = formatAccuracySessionTitle(s);
+      const typeWord = sessionTypeWord(s && s.session_type);
+      // Insert type after car identity so Practice / Race / Technique stay visible.
+      const parts = label.split(" · ");
+      if (parts.length >= 2) {
+        parts.splice(2, 0, typeWord);
+        label = parts.join(" · ");
+      } else {
+        label += " · " + typeWord;
+      }
       if (confirmedBySid[id] && confirmedBySid[id].gt_confirmed) {
         label += " · GT confirmed";
       }

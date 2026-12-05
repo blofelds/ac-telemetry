@@ -55,19 +55,30 @@ REVIEW_HELPERS_JS = r"""
       amberSoft: v("--amber-soft", "#2b2110"),
       red: v("--red", "#ef4444"),
       purple: v("--purple", "#a78bfa"),
+      purpleSoft: v("--purple-soft", "#231b33"),
       grid: v("--grid", "#1f2736"),
     };
   }
 
+  function sessionTypeLabel(effectiveType) {
+    if (effectiveType === "r") return "Race";
+    if (effectiveType === "t") return "Technique";
+    return "Practice";
+  }
+
+  function sessionTypeClass(effectiveType) {
+    if (effectiveType === "r") return "race";
+    if (effectiveType === "t") return "technique";
+    return "practice";
+  }
+
   function renderTypePill(effectiveType, isLegacy) {
-    const isRace = effectiveType === "r";
-    const cls = isRace ? "race" : "practice";
+    const cls = sessionTypeClass(effectiveType);
+    const word = sessionTypeLabel(effectiveType);
     const title = isLegacy
       ? "Legacy blank session_type: grouped under Practice"
-      : isRace
-        ? "Race session"
-        : "Practice session";
-    const label = (isRace ? "Race" : "Practice") + (isLegacy ? "*" : "");
+      : word + " session";
+    const label = word + (isLegacy ? "*" : "");
     return '<span class="pill-type ' + cls + '" title="' + escapeHtml(title) + '">' +
       escapeHtml(label) + "</span>";
   }
@@ -122,6 +133,8 @@ REVIEW_HELPERS_JS = r"""
     formatDeltaMs,
     formatSecShort,
     getThemePalette,
+    sessionTypeLabel,
+    sessionTypeClass,
     renderTypePill,
     renderGtBadge,
     sessionHash4,

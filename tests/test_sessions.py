@@ -114,23 +114,24 @@ def test_status_html_tyre_spelling_and_last_session_prefill() -> None:
     assert "notesWithDrivenLaps" in end_block
 
 
-def test_status_html_race_checkbox_beside_start() -> None:
-    """Phone UI: Race checkbox beside Start; localStorage + race flag on start."""
+def test_status_html_session_type_radios_before_start() -> None:
+    """Phone UI: Practice/Race/Technique radios; localStorage + session_type on start."""
     from ac_telemetry.web import STATUS_HTML
 
-    assert 'id="race"' in STATUS_HTML
+    assert 'role="radiogroup"' in STATUS_HTML
+    assert "session-type-group" in STATUS_HTML
+    assert "Practice" in STATUS_HTML
     assert "Race" in STATUS_HTML
-    assert "race-check" in STATUS_HTML
-    assert "ac_telemetry_race" in STATUS_HTML
+    assert "Technique" in STATUS_HTML
+    assert "ac_telemetry_session_type" in STATUS_HTML
     assert "localStorage" in STATUS_HTML
-    assert "loadRaceChoice" in STATUS_HTML
-    assert "saveRaceChoice" in STATUS_HTML
-    # No popup for race — checkbox is inline next to Start; start posts race bool.
+    assert "loadSessionTypeChoice" in STATUS_HTML
+    assert "saveSessionTypeChoice" in STATUS_HTML
     start_block = STATUS_HTML.split('$("btn-start").addEventListener', 1)[1]
     start_body = start_block.split('$("btn-end").addEventListener', 1)[0]
-    assert 'race: $("race").checked' in start_body
+    assert "session_type: selectedSessionType()" in start_body
     assert "openEndDialog" not in start_body
-    assert 'id="race"' in STATUS_HTML.split('id="btn-start"', 1)[0]
+    assert "session-type-group" in STATUS_HTML.split('id="btn-start"', 1)[0]
 
 
 def test_status_html_end_session_driven_laps_prompt() -> None:

@@ -177,7 +177,7 @@ REVIEW_PROGRESSION_JS = r"""
       if (bSec != null) { nums.push(bSec); if (bSec < runningPbSec) runningPbSec = bSec; }
       if (mSec != null) nums.push(mSec);
       categories.push(
-        s.date_label + " (" + (s.effective_type === "r" ? "Race" : "Practice") + ")"
+        s.date_label + " (" + helpers.sessionTypeLabel(s.effective_type) + ")"
       );
       bestVals.push(bSec);
       medVals.push(mSec);

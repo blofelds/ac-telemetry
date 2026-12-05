@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
-from ac_telemetry.store import SESSION_TYPE_PRACTICE, SESSION_TYPE_RACE
+from ac_telemetry.store import (
+    SESSION_TYPE_PRACTICE,
+    SESSION_TYPE_RACE,
+    SESSION_TYPE_TECHNIQUE,
+)
 from ac_telemetry.web.review.stats import (
     OUTLIER_THRESHOLD_RATIO,
     compute_lap_stats,
@@ -126,6 +130,7 @@ def test_resolve_session_type_uses_sessions_csv_only() -> None:
 
     assert resolve_session_type({"session_type": "p"}) == (SESSION_TYPE_PRACTICE, False)
     assert resolve_session_type({"session_type": "r"}) == (SESSION_TYPE_RACE, False)
+    assert resolve_session_type({"session_type": "t"}) == (SESSION_TYPE_TECHNIQUE, False)
 
     # Enriched session ignores any legacy session_type key on lap rows.
     enriched = enrich_session(

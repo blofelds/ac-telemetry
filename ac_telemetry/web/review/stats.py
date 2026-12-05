@@ -7,7 +7,11 @@ from datetime import timedelta
 from typing import Any, Mapping, Sequence
 
 from ac_telemetry.detect.readers import format_lap_time_ms
-from ac_telemetry.store import SESSION_TYPE_PRACTICE, SESSION_TYPE_RACE
+from ac_telemetry.store import (
+    SESSION_TYPE_PRACTICE,
+    SESSION_TYPE_RACE,
+    SESSION_TYPE_TECHNIQUE,
+)
 from ac_telemetry.web.session_title import _TZ as DISPLAY_TZ, _parse_started_at
 
 OUTLIER_THRESHOLD_RATIO = 1.07
@@ -86,12 +90,15 @@ def resolve_session_type(
     """Return ``(effective_type, is_legacy_blank_type)`` from ``sessions.csv``.
 
     Blank or unrecognized values count as Practice (``p``) and are flagged as legacy.
+    Technique (``t``) is a first-class type and must not fall through to Practice.
     """
     raw = str(session_row.get("session_type") or "").strip().lower()
     if not raw:
         return SESSION_TYPE_PRACTICE, True
     if raw in (SESSION_TYPE_RACE, "race"):
         return SESSION_TYPE_RACE, False
+    if raw in (SESSION_TYPE_TECHNIQUE, "technique"):
+        return SESSION_TYPE_TECHNIQUE, False
     if raw in (SESSION_TYPE_PRACTICE, "practice", "not-race", "not_race"):
         return SESSION_TYPE_PRACTICE, False
     return SESSION_TYPE_PRACTICE, True
@@ -245,7 +252,12 @@ def filter_sessions(
     track_f = (track or "All").strip()
     car_f = (car or "All").strip()
     type_f = (session_type or "all").strip().lower()
-    if type_f not in ("all", SESSION_TYPE_PRACTICE, SESSION_TYPE_RACE):
+    if type_f not in (
+        "all",
+        SESSION_TYPE_PRACTICE,
+        SESSION_TYPE_RACE,
+        SESSION_TYPE_TECHNIQUE,
+    ):
         type_f = "all"
     query = (notes_query or "").strip().lower()
 

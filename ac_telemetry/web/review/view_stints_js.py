@@ -38,7 +38,7 @@ REVIEW_STINTS_JS = r"""
             '<span class="chip-dot" style="background:' + color + '"></span>' +
             '<span style="font-weight:' + (isSel ? "600" : "500") + '">' +
               esc(
-                s.date_label + " (" + (s.effective_type === "r" ? "Race" : "Practice") + ")"
+                s.date_label + " (" + helpers.sessionTypeLabel(s.effective_type) + ")"
               ) +
             "</span>" +
             '<span class="muted">' + esc(s.best_time) + "</span>" +
@@ -182,7 +182,7 @@ REVIEW_STINTS_JS = r"""
       });
       return {
         id: s.session_id,
-        name: s.date_label + " (" + (s.effective_type === "r" ? "Race" : "Practice") + ")",
+        name: s.date_label + " (" + helpers.sessionTypeLabel(s.effective_type) + ")",
         color: colors[idx % colors.length],
         values,
       };
