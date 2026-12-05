@@ -15,7 +15,7 @@ def test_activity_view_registered_with_track_car_toggle_and_type_split() -> None
         "By Car",
         "Laps (count)",
         "Week Starting (Europe/London)",
-        "Weekly Seat-Time: Practice vs Race Laps",
+        "Weekly Seat-Time: Practice, Race &amp; Technique Laps",
         "setActivityGroupBy",
     ):
         assert marker in REVIEW_ACTIVITY_JS
