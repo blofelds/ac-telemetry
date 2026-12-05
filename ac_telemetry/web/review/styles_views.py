@@ -174,7 +174,8 @@ REVIEW_VIEWS_CSS = """
     .session-item-main { min-width: 0; flex: 1; max-width: 100%; }
     .session-item-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 3px; }
     .session-item-title { font-size: 13px; font-weight: 600; color: var(--text); }
-    /* List preview: single-line clamp so note length cannot widen the column. */
+    /* List preview: single-line clamp so note length cannot widen the column.
+       Newlines collapse in the preview; full multi-line text is in session detail. */
     .session-item-notes {
       font-size: 12px;
       color: var(--text-muted);
@@ -184,6 +185,31 @@ REVIEW_VIEWS_CSS = """
       text-overflow: ellipsis;
       white-space: nowrap;
       overflow-wrap: anywhere;
+    }
+    .session-detail-notes {
+      font-size: 12px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 9px;
+      margin-bottom: 10px;
+      min-width: 0;
+      overflow-wrap: anywhere;
+      white-space: pre-line;
+    }
+    .hover-strip .hover-note {
+      min-width: 0;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+      white-space: pre-line;
+    }
+    .stint-session-notes {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      min-width: 0;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+      white-space: pre-line;
     }
     .session-item-metrics { display: flex; align-items: center; gap: 14px; flex-shrink: 0; font-variant-numeric: tabular-nums; }
     .metric-col .m-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; }

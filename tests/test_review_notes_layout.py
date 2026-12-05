@@ -45,6 +45,33 @@ def test_session_list_notes_cannot_widen_column() -> None:
 def test_review_list_rows_escape_notes_and_clamp_preview() -> None:
     """Overview + progression list rows escape notes into the clamped preview class."""
     assert 'class="session-item-notes"' in REVIEW_PROGRESSION_JS
-    assert "esc(s.notes || \"No session notes\")" in REVIEW_PROGRESSION_JS
+    assert 'esc(s.notes || "No session notes")' in REVIEW_PROGRESSION_JS
     assert 'class="session-item-notes"' in REVIEW_OVERVIEW_JS
-    assert "esc(s.notes || \"No session notes\")" in REVIEW_OVERVIEW_JS
+    assert 'esc(s.notes || "No session notes")' in REVIEW_OVERVIEW_JS
+
+
+def test_review_detail_and_hover_notes_preserve_newlines_escaped() -> None:
+    """Full note surfaces use pre-line CSS and keep HTML escaping (never raw insert)."""
+    detail = _css_block(".session-detail-notes {")
+    assert "white-space: pre-line" in detail
+    assert "overflow-wrap: anywhere" in detail
+
+    hover = _css_block(".hover-strip .hover-note {")
+    assert "white-space: pre-line" in hover
+    assert "overflow-wrap: anywhere" in hover
+
+    stint = _css_block(".stint-session-notes {")
+    assert "white-space: pre-line" in stint
+    assert "overflow-wrap: anywhere" in stint
+
+    assert 'class="session-detail-notes"' in REVIEW_PROGRESSION_JS
+    assert "esc(inspected.notes || \"No session notes.\")" in REVIEW_PROGRESSION_JS
+    # Label + escaped body — no unescaped notes interpolation.
+    assert "+ inspected.notes" not in REVIEW_PROGRESSION_JS
+    assert "+ s.notes" not in REVIEW_PROGRESSION_JS
+
+    assert 'class="muted hover-note"' in REVIEW_SVG_LINE_JS
+    assert "esc(categoryMeta[idx])" in REVIEW_SVG_LINE_JS
+
+    assert 'class="stint-session-notes"' in REVIEW_STINTS_JS
+    assert 'esc(s.notes || "")' in REVIEW_STINTS_JS
