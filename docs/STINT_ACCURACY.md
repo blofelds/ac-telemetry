@@ -86,7 +86,10 @@ http://<pi>:8741/accuracy/<session_id>
 
 Layout: **two tee crops on the left** per lap (first + last of that hold’s
 JPEG tee; or both when only two exist), **editable lap times + mark
-(normal / double / skip) on the right**. Per-row **Insert skip after** adds a
+(normal / double / skip) on the right**. Crops are paired to helper rows using
+the same **wall-clock windows** as scoring (`csv_recorded_at` / tee `wall_s`);
+OCR text is matched only inside that window so an early hold cannot attach to a
+later lap when GT times collide. Per-row **Insert skip after** adds a
 GT-only skip row (`mark=skip`, no CSV ref, empty time) immediately after that
 row — use this when the HUD showed a lap the CSV missed between two writes, or
 on the last row for a miss after the current list. Per-row **skip** is disabled
