@@ -24,9 +24,10 @@ LAP_FIELDS = [
     "note",
 ]
 
-# Per-session kind: race vs practice (not-race). Short CSV values.
+# Per-session kind: practice / race / technique. Short CSV values.
 SESSION_TYPE_RACE = "r"
 SESSION_TYPE_PRACTICE = "p"
+SESSION_TYPE_TECHNIQUE = "t"
 
 
 def normalize_session_type(
@@ -34,15 +35,22 @@ def normalize_session_type(
     *,
     race: bool | None = None,
 ) -> str:
-    """Return ``r`` (race) or ``p`` (practice / not-race). Default ``p``."""
-    if race is True:
-        return SESSION_TYPE_RACE
-    if race is False:
-        return SESSION_TYPE_PRACTICE
+    """Return ``p``, ``r``, or ``t``. Default ``p``.
+
+    Explicit ``session_type`` wins when present. The legacy ``race`` bool is
+    only consulted when ``value`` is blank (``True`` → ``r``, ``False`` → ``p``)
+    so older API clients keep working.
+    """
     raw = str(value or "").strip().lower()
     if raw in (SESSION_TYPE_RACE, "race"):
         return SESSION_TYPE_RACE
     if raw in (SESSION_TYPE_PRACTICE, "practice", "not-race", "not_race"):
+        return SESSION_TYPE_PRACTICE
+    if raw in (SESSION_TYPE_TECHNIQUE, "technique"):
+        return SESSION_TYPE_TECHNIQUE
+    if race is True:
+        return SESSION_TYPE_RACE
+    if race is False:
         return SESSION_TYPE_PRACTICE
     return SESSION_TYPE_PRACTICE
 

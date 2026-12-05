@@ -22,6 +22,7 @@ from ac_telemetry.store.laps import (
     LAP_FIELDS,
     SESSION_TYPE_PRACTICE,
     SESSION_TYPE_RACE,
+    SESSION_TYPE_TECHNIQUE,
     LapStore,
     normalize_session_type,
 )
@@ -34,6 +35,7 @@ __all__ = [
     "SESSION_FIELDS",
     "SESSION_TYPE_PRACTICE",
     "SESSION_TYPE_RACE",
+    "SESSION_TYPE_TECHNIQUE",
     "SessionConflict",
     "SessionNotFound",
     "SessionStore",
