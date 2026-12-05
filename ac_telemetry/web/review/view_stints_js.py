@@ -84,7 +84,7 @@ REVIEW_STINTS_JS = r"""
                 '<span style="font-size:12.5px;font-weight:600">' + esc(s.date_label) + "</span>" +
                 helpers.renderTypePill(s.effective_type, s.is_legacy_blank_type) +
                 (s.gt_confirmed ? helpers.renderGtBadge() : "") +
-                '<span class="muted" style="font-size:11.5px">' + esc(s.notes || "") + "</span>" +
+                '<span class="stint-session-notes">' + esc(s.notes || "") + "</span>" +
               "</div>" +
               '<div class="muted" style="font-size:11.5px;font-variant-numeric:tabular-nums">' +
                 'Min <strong style="color:var(--text)">' + esc(s.best_time) + "</strong>" +

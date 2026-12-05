@@ -38,7 +38,7 @@ REVIEW_PROGRESSION_JS = r"""
           helpers.renderSessionHash(inspected) +
         "</div>" +
       "</div>" +
-      '<div style="font-size:12px;background:var(--surface-muted);border:1px solid var(--border);border-radius:6px;padding:7px 9px;margin-bottom:10px">' +
+      '<div class="session-detail-notes">' +
         '<span class="muted">Notes: </span>' + esc(inspected.notes || "No session notes.") +
       "</div>" +
       '<div class="detail-stats">' +

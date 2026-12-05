@@ -123,8 +123,20 @@ REVIEW_VIEWS_CSS = """
       white-space: nowrap;
     }
 
-    .session-list { display: flex; flex-direction: column; gap: 8px; }
-    .session-block { display: flex; flex-direction: column; gap: 0; }
+    .session-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+      max-width: 100%;
+    }
+    .session-block {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      min-width: 0;
+      max-width: 100%;
+    }
     .session-item {
       border: 1px solid var(--border);
       background: var(--surface-muted);
@@ -137,6 +149,8 @@ REVIEW_VIEWS_CSS = """
       gap: 10px;
       text-align: left;
       width: 100%;
+      max-width: 100%;
+      min-width: 0;
       font: inherit;
       color: var(--text);
     }
@@ -153,17 +167,46 @@ REVIEW_VIEWS_CSS = """
       border-radius: 0 0 8px 8px;
       background: var(--surface);
       padding: 10px 12px 12px;
+      min-width: 0;
+      max-width: 100%;
     }
     .session-detail-popunder[hidden] { display: none; }
-    .session-item-main { min-width: 0; flex: 1; }
+    .session-item-main { min-width: 0; flex: 1; max-width: 100%; }
     .session-item-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 3px; }
     .session-item-title { font-size: 13px; font-weight: 600; color: var(--text); }
+    /* List rows show every note line (row may grow taller); width stays fixed. */
     .session-item-notes {
       font-size: 12px;
       color: var(--text-muted);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      min-width: 0;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+      white-space: pre-line;
+    }
+    .session-detail-notes {
+      font-size: 12px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 9px;
+      margin-bottom: 10px;
+      min-width: 0;
+      overflow-wrap: anywhere;
+      white-space: pre-line;
+    }
+    .hover-strip .hover-note {
+      min-width: 0;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+      white-space: pre-line;
+    }
+    .stint-session-notes {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      min-width: 0;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+      white-space: pre-line;
     }
     .session-item-metrics { display: flex; align-items: center; gap: 14px; flex-shrink: 0; font-variant-numeric: tabular-nums; }
     .metric-col .m-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; }
@@ -243,7 +286,6 @@ REVIEW_VIEWS_CSS = """
     }
     @media (max-width: 520px) {
       .session-item { flex-direction: column; align-items: flex-start; }
-      .session-item-notes { white-space: normal; }
       .kpi-value { font-size: 18px; }
     }
 """.strip()
