@@ -86,7 +86,7 @@ _STATUS_HTML = """<!DOCTYPE html>
       outline-offset: 2px;
     }
     textarea { min-height: 4.5rem; resize: vertical; }
-    .actions { display: flex; gap: 0.6rem; margin-top: 1rem; flex-wrap: wrap; align-items: center; }
+    .actions { display: flex; gap: 0.6rem; margin-top: 0.85rem; flex-wrap: wrap; align-items: center; }
     button {
       flex: 1;
       min-height: 2.75rem;
@@ -102,24 +102,55 @@ _STATUS_HTML = """<!DOCTYPE html>
     .btn-start { background: var(--ok); color: #062016; }
     .btn-end { background: var(--bad); color: #fff; }
     .btn-cancel { background: #2a3542; color: var(--text); }
-    .race-check {
-      display: inline-flex;
+    .session-type-group {
+      margin-top: 0.85rem;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      overflow: hidden;
+      background: var(--input);
+    }
+    .session-type-group[aria-disabled="true"] {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+    .session-type-row {
+      display: flex;
       align-items: center;
-      gap: 0.4rem;
-      flex: 0 0 auto;
-      min-height: 2.75rem;
+      gap: 0.7rem;
+      width: 100%;
+      min-height: 48px;
+      margin: 0;
+      padding: 0.65rem 0.85rem;
+      font: inherit;
       font-size: 1rem;
       color: var(--text);
-      user-select: none;
+      text-transform: none;
+      letter-spacing: normal;
       cursor: pointer;
+      user-select: none;
+      border-bottom: 1px solid var(--line);
+      background: transparent;
     }
-    .race-check input {
+    .session-type-row:last-child { border-bottom: 0; }
+    .session-type-row:has(input:checked) {
+      background: rgba(74, 143, 212, 0.14);
+    }
+    .session-type-row:focus-within {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+      position: relative;
+      z-index: 1;
+    }
+    .session-type-row input {
       width: 1.15rem;
       height: 1.15rem;
-      accent-color: var(--ok);
       margin: 0;
+      flex: 0 0 auto;
+      accent-color: var(--accent);
     }
-    .race-check:has(input:disabled) { opacity: 0.45; cursor: not-allowed; }
+    .badge.type-p { background: #16253f; color: var(--accent); }
+    .badge.type-r { background: #2b2110; color: var(--warn); }
+    .badge.type-t { background: #231b33; color: #a78bfa; }
     .dialog-backdrop {
       position: fixed; inset: 0; z-index: 40;
       display: flex; align-items: flex-end; justify-content: center;
@@ -379,11 +410,22 @@ _STATUS_HTML = """<!DOCTYPE html>
     <datalist id="car-suggestions"></datalist>
     <label for="notes">Notes</label>
     <textarea id="notes" placeholder="Optional — tyre set, weather, setup…"></textarea>
-    <div class="actions">
-      <label class="race-check" for="race">
-        <input type="checkbox" id="race" />
+    <div class="session-type-group" id="session-type-group" role="radiogroup"
+         aria-label="Session type">
+      <label class="session-type-row" for="session-type-p">
+        <input type="radio" name="session-type" id="session-type-p" value="p" checked />
+        Practice
+      </label>
+      <label class="session-type-row" for="session-type-r">
+        <input type="radio" name="session-type" id="session-type-r" value="r" />
         Race
       </label>
+      <label class="session-type-row" for="session-type-t">
+        <input type="radio" name="session-type" id="session-type-t" value="t" />
+        Technique
+      </label>
+    </div>
+    <div class="actions">
       <button type="button" class="btn-start" id="btn-start">Start session</button>
       <button type="button" class="btn-end" id="btn-end" disabled>End session</button>
     </div>
@@ -458,22 +500,64 @@ _STATUS_HTML = """<!DOCTYPE html>
     /*__SESSION_TITLE_JS__*/
     /*__STINT_SCROLL_JS__*/
     const $ = (id) => document.getElementById(id);
-    const RACE_KEY = "ac_telemetry_race";
+    const SESSION_TYPE_KEY = "ac_telemetry_session_type";
+    const LEGACY_RACE_KEY = "ac_telemetry_race";
     let currentId = null;
     let dossierId = null;
     let dossierView = "list";
     let dossierPoll = null;
     let stintSessionId = null;
 
-    function loadRaceChoice() {
+    function sessionTypeInputs() {
+      return Array.from(document.querySelectorAll('input[name="session-type"]'));
+    }
+
+    function selectedSessionType() {
+      const hit = sessionTypeInputs().find((el) => el.checked);
+      return hit ? hit.value : "p";
+    }
+
+    function setSessionType(value) {
+      const wanted = (value === "r" || value === "t") ? value : "p";
+      sessionTypeInputs().forEach((el) => {
+        el.checked = el.value === wanted;
+      });
+    }
+
+    function setSessionTypeDisabled(disabled) {
+      const group = $("session-type-group");
+      if (group) group.setAttribute("aria-disabled", disabled ? "true" : "false");
+      sessionTypeInputs().forEach((el) => { el.disabled = !!disabled; });
+    }
+
+    function sessionTypeLabel(value) {
+      if (value === "r") return "Race";
+      if (value === "t") return "Technique";
+      return "Practice";
+    }
+
+    function renderTypeBadge(value) {
+      const code = (value === "r" || value === "t") ? value : "p";
+      return '<span class="badge type-' + code + '">' +
+        escapeHtml(sessionTypeLabel(code)) + "</span>";
+    }
+
+    function loadSessionTypeChoice() {
       try {
-        $("race").checked = localStorage.getItem(RACE_KEY) === "1";
+        let stored = localStorage.getItem(SESSION_TYPE_KEY);
+        if (!stored) {
+          // Migrate the old Race checkbox preference once.
+          const legacy = localStorage.getItem(LEGACY_RACE_KEY);
+          if (legacy === "1") stored = "r";
+          else if (legacy === "0") stored = "p";
+        }
+        setSessionType(stored || "p");
       } catch (e) { /* private mode / blocked storage */ }
     }
 
-    function saveRaceChoice() {
+    function saveSessionTypeChoice() {
       try {
-        localStorage.setItem(RACE_KEY, $("race").checked ? "1" : "0");
+        localStorage.setItem(SESSION_TYPE_KEY, selectedSessionType());
       } catch (e) { /* ignore */ }
     }
 
@@ -541,15 +625,16 @@ _STATUS_HTML = """<!DOCTYPE html>
         $("current").textContent = "No session running.";
         $("btn-start").disabled = false;
         $("btn-end").disabled = true;
-        $("race").disabled = false;
+        setSessionTypeDisabled(false);
         renderStint([], null);
         return;
       }
       const prevId = currentId;
       currentId = session.session_id;
-      // Current strip B: track · car + LIVE; muted stamp · hash4.
+      // Current strip B: track · car + type + LIVE; muted stamp · hash4.
       $("current").innerHTML =
         escapeHtml(formatSessionIdentity(session)) +
+        " " + renderTypeBadge(session.session_type) +
         " <span class=\\"badge run\\">LIVE</span>" +
         "<div class=\\"meta\\">started " +
         escapeHtml(sessionStamp(session)) +
@@ -558,9 +643,10 @@ _STATUS_HTML = """<!DOCTYPE html>
         "</div>";
       $("btn-start").disabled = true;
       $("btn-end").disabled = false;
-      $("race").disabled = true;
-      if (session.session_type === "r" || session.session_type === "p") {
-        $("race").checked = session.session_type === "r";
+      setSessionTypeDisabled(true);
+      if (session.session_type === "r" || session.session_type === "p" ||
+          session.session_type === "t") {
+        setSessionType(session.session_type);
       }
       if (!$("track").value) $("track").value = session.track || "";
       if (!$("car").value) $("car").value = session.car || "";
@@ -588,6 +674,7 @@ _STATUS_HTML = """<!DOCTYPE html>
         const badge = s.status === "running"
           ? "<span class=\\"badge run\\">live</span>"
           : "";
+        const typeBadge = " " + renderTypeBadge(s.session_type);
         const gtBadge = s.gt_confirmed
           ? "<span class=\\"badge gt\\">GT</span>"
           : "";
@@ -601,7 +688,7 @@ _STATUS_HTML = """<!DOCTYPE html>
         const sid = escapeHtml(s.session_id || "");
         return "<li class=\\"tap\\" role=\\"button\\" tabindex=\\"0\\" data-session-id=\\"" +
           sid + "\\"><span class=\\"chev\\" aria-hidden=\\"true\\">›</span><div>" +
-          escapeHtml(title) + badge + gtBadge + "</div>" +
+          escapeHtml(title) + typeBadge + badge + gtBadge + "</div>" +
           "<div class=\\"meta\\">" + escapeHtml(meta) + "</div>" + notes + "</li>";
       }).join("");
     }
@@ -661,12 +748,13 @@ _STATUS_HTML = """<!DOCTYPE html>
     function renderDossier(payload) {
       const session = (payload && payload.session) || {};
       const summary = (payload && payload.summary) || {};
-      // Dossier B: track · car (+ GT badge); muted stamp · status · hash4.
+      // Dossier B: track · car (+ type / GT badges); muted stamp · status · hash4.
+      const typeBadge = " " + renderTypeBadge(session.session_type);
       const gtBadge = summary.gt_confirmed
         ? " <span class=\\"badge gt\\">GT confirmed</span>"
         : "";
       $("dossier-title").innerHTML =
-        escapeHtml(formatSessionIdentity(session)) + gtBadge;
+        escapeHtml(formatSessionIdentity(session)) + typeBadge + gtBadge;
       $("dossier-meta").textContent =
         sessionStamp(session) +
         " · " +
@@ -893,12 +981,14 @@ _STATUS_HTML = """<!DOCTYPE html>
       $("end-dialog").classList.add("is-hidden");
     }
 
-    $("race").addEventListener("change", saveRaceChoice);
-    loadRaceChoice();
+    sessionTypeInputs().forEach((el) => {
+      el.addEventListener("change", saveSessionTypeChoice);
+    });
+    loadSessionTypeChoice();
 
     $("btn-start").addEventListener("click", async () => {
       setMsg("Starting…");
-      saveRaceChoice();
+      saveSessionTypeChoice();
       try {
         const r = await fetch("/api/sessions", {
           method: "POST",
@@ -907,7 +997,7 @@ _STATUS_HTML = """<!DOCTYPE html>
             track: $("track").value.trim(),
             car: $("car").value.trim(),
             notes: $("notes").value.trim(),
-            race: $("race").checked,
+            session_type: selectedSessionType(),
           }),
         });
         const d = await r.json().catch(() => ({}));
