@@ -111,6 +111,17 @@ REVIEW_VIEWS_CSS = """
       color: var(--text-muted);
       white-space: nowrap;
     }
+    .session-hash {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      color: var(--text-muted);
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
 
     .session-list { display: flex; flex-direction: column; gap: 8px; }
     .session-item {

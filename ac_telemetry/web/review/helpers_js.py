@@ -76,6 +76,25 @@ REVIEW_HELPERS_JS = r"""
     return '<span class="badge-gt" title="Accuracy ground-truth confirmed stint">GT</span>';
   }
 
+  // Same hash4 convention as Phone UI / Accuracy (session_id first four chars).
+  function sessionHash4(session) {
+    const s = session || {};
+    const id = String(s.session_id || s.id || "");
+    return id ? id.slice(0, 4) : "----";
+  }
+
+  function renderSessionHash(session) {
+    const s = session || {};
+    const id = String(s.session_id || s.id || "");
+    const hash = sessionHash4(s);
+    const title = id ? "Session id " + id : "Session id unavailable";
+    return (
+      '<span class="session-hash" title="' + escapeHtml(title) + '">' +
+      escapeHtml(hash) +
+      "</span>"
+    );
+  }
+
   function currentTheme() {
     return document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
   }
@@ -105,6 +124,8 @@ REVIEW_HELPERS_JS = r"""
     getThemePalette,
     renderTypePill,
     renderGtBadge,
+    sessionHash4,
+    renderSessionHash,
     syncThemeButton,
     toggleTheme,
   });
