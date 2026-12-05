@@ -162,6 +162,9 @@ _STATUS_HTML = """<!DOCTYPE html>
       padding: 0.75rem 0.85rem;
       margin-bottom: 0.5rem;
       font-size: 0.9rem;
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
     }
     .history li.tap {
       cursor: pointer;
@@ -173,6 +176,13 @@ _STATUS_HTML = """<!DOCTYPE html>
     }
     .history li.tap:active { border-color: var(--accent); }
     .history .meta { color: var(--muted); font-size: 0.78rem; margin-top: 0.25rem; }
+    /* History rows show every note line (row may grow taller); width stays fixed. */
+    .history .history-notes {
+      min-width: 0;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+      white-space: pre-line;
+    }
     .history .chev {
       float: right; color: var(--muted); font-size: 0.85rem; margin-top: 0.1rem;
     }
@@ -251,8 +261,11 @@ _STATUS_HTML = """<!DOCTYPE html>
       background: var(--panel); border: 1px solid var(--line);
       border-radius: 6px; padding: 0.7rem 0.85rem; margin: 0 0 0.85rem;
       font-size: 0.9rem;
+      min-width: 0;
+      overflow-wrap: anywhere;
+      white-space: pre-line;
     }
-    .dossier-notes.empty { color: var(--muted); }
+    .dossier-notes.empty { color: var(--muted); white-space: normal; }
     .view-toggle {
       display: inline-flex; gap: 0; margin: 0.25rem 0 0.75rem;
       border: 1px solid var(--line); border-radius: 6px; overflow: hidden;
@@ -553,7 +566,7 @@ _STATUS_HTML = """<!DOCTYPE html>
         const meta =
           formatSessionStampShort(s.started_at) + " · " + formatSessionHash4(s);
         const notes = s.notes
-          ? "<div class=\\"meta\\">" + escapeHtml(s.notes) + "</div>"
+          ? "<div class=\\"meta history-notes\\">" + escapeHtml(s.notes) + "</div>"
           : "";
         const sid = escapeHtml(s.session_id || "");
         return "<li class=\\"tap\\" role=\\"button\\" tabindex=\\"0\\" data-session-id=\\"" +
