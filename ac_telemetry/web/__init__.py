@@ -67,6 +67,24 @@ _STATUS_HTML = """<!DOCTYPE html>
       font: inherit;
       font-size: 1rem;
     }
+    .suggest-row {
+      display: flex; align-items: stretch; gap: 0.35rem;
+    }
+    .suggest-row input { flex: 1; min-width: 0; }
+    .btn-clear-suggest {
+      flex: 0 0 auto;
+      width: 2.75rem;
+      min-height: 2.75rem;
+      padding: 0;
+      background: #2a3542;
+      color: var(--muted);
+      font-size: 1.25rem;
+      line-height: 1;
+    }
+    .btn-clear-suggest:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
     textarea { min-height: 4.5rem; resize: vertical; }
     .actions { display: flex; gap: 0.6rem; margin-top: 1rem; flex-wrap: wrap; align-items: center; }
     button {
@@ -344,9 +362,21 @@ _STATUS_HTML = """<!DOCTYPE html>
   <h2>Session</h2>
   <div class="panel" id="session-panel">
     <label for="track">Track</label>
-    <input id="track" type="text" autocomplete="off" placeholder="e.g. Monza" />
+    <div class="suggest-row">
+      <input id="track" type="text" list="track-suggestions" autocomplete="off"
+             placeholder="e.g. Monza" />
+      <button type="button" class="btn-clear-suggest" id="track-clear"
+              aria-label="Clear track" title="Clear to show all suggestions">×</button>
+    </div>
+    <datalist id="track-suggestions"></datalist>
     <label for="car">Car</label>
-    <input id="car" type="text" autocomplete="off" placeholder="e.g. Ferrari 488 GT3" />
+    <div class="suggest-row">
+      <input id="car" type="text" list="car-suggestions" autocomplete="off"
+             placeholder="e.g. Ferrari 488 GT3" />
+      <button type="button" class="btn-clear-suggest" id="car-clear"
+              aria-label="Clear car" title="Clear to show all suggestions">×</button>
+    </div>
+    <datalist id="car-suggestions"></datalist>
     <label for="notes">Notes</label>
     <textarea id="notes" placeholder="Optional — tyre set, weather, setup…"></textarea>
     <div class="actions">
@@ -774,6 +804,43 @@ _STATUS_HTML = """<!DOCTYPE html>
       }
     }
 
+    function fillSuggestionList(datalistId, values) {
+      // DOM option.value avoids HTML injection from stored track/car strings.
+      const list = $(datalistId);
+      list.innerHTML = "";
+      (values || []).forEach((value) => {
+        const opt = document.createElement("option");
+        opt.value = String(value);
+        list.appendChild(opt);
+      });
+    }
+
+    async function refreshSuggestions() {
+      // From sessions.csv via GET /api/sessions/suggestions — fail silently.
+      try {
+        const r = await fetch("/api/sessions/suggestions");
+        if (!r.ok) return;
+        const d = await r.json();
+        fillSuggestionList("track-suggestions", d.tracks);
+        fillSuggestionList("car-suggestions", d.cars);
+      } catch (e) { /* offline / API error — keep typing */ }
+    }
+
+    // Select-all on focus: easy replace while typing. Clear button empties the
+    // field so native datalist can show the full suggestion list (browsers
+    // otherwise filter by the current value — painful on mobile Safari/Chrome).
+    ["track", "car"].forEach((id) => {
+      $(id).addEventListener("focus", function () { this.select(); });
+    });
+    $("track-clear").addEventListener("click", () => {
+      $("track").value = "";
+      $("track").focus();
+    });
+    $("car-clear").addEventListener("click", () => {
+      $("car").value = "";
+      $("car").focus();
+    });
+
     $("history").addEventListener("click", (ev) => {
       const li = ev.target.closest("li[data-session-id]");
       if (!li) return;
@@ -852,6 +919,7 @@ _STATUS_HTML = """<!DOCTYPE html>
         renderCurrent(d.session);
         refreshStint();
         refreshHistory();
+        refreshSuggestions();
       } catch (e) {
         setMsg(String(e), true);
       }
@@ -902,6 +970,7 @@ _STATUS_HTML = """<!DOCTYPE html>
         renderCurrent(null);
         refreshStint();
         refreshHistory();
+        refreshSuggestions();
       } catch (e) {
         setMsg(String(e), true);
       }
@@ -909,6 +978,7 @@ _STATUS_HTML = """<!DOCTYPE html>
 
     refreshStatus();
     refreshHistory();
+    refreshSuggestions();
     syncHashRoute();
     refreshStint();
     setInterval(refreshStatus, 2000);
