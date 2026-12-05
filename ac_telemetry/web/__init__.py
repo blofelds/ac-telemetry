@@ -145,7 +145,11 @@ _STATUS_HTML = """<!DOCTYPE html>
       width: 1.15rem;
       height: 1.15rem;
       margin: 0;
+      padding: 0;
       flex: 0 0 auto;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
       accent-color: var(--accent);
     }
     .badge.type-p { background: #16253f; color: var(--accent); }
