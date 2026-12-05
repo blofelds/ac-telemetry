@@ -29,25 +29,23 @@ def test_session_list_notes_cannot_widen_column() -> None:
         assert "min-width: 0" in block or "min-width:0" in block.replace(" ", "")
 
     notes = _css_block(".session-item-notes {")
-    assert "overflow: hidden" in notes
-    assert "text-overflow: ellipsis" in notes
-    assert "white-space: nowrap" in notes
     assert "overflow-wrap: anywhere" in notes
     assert "max-width: 100%" in notes
+    assert "min-width: 0" in notes
+    # Every note line is visible; width stays fixed (no single-line ellipsis).
+    assert "white-space: pre-line" in notes
+    assert "white-space: nowrap" not in notes
+    assert "text-overflow: ellipsis" not in notes
 
-    # Mobile must keep the single-line clamp (no white-space: normal override).
-    mobile_start = REVIEW_VIEWS_CSS.index("@media (max-width: 520px)")
-    mobile = REVIEW_VIEWS_CSS[mobile_start:]
-    assert ".session-item-notes { white-space: normal; }" not in mobile
-    assert "white-space: normal" not in mobile
 
-
-def test_review_list_rows_escape_notes_and_clamp_preview() -> None:
-    """Overview + progression list rows escape notes into the clamped preview class."""
+def test_review_list_rows_escape_notes_and_show_all_lines() -> None:
+    """Overview + progression list rows escape notes and show every line."""
     assert 'class="session-item-notes"' in REVIEW_PROGRESSION_JS
     assert 'esc(s.notes || "No session notes")' in REVIEW_PROGRESSION_JS
     assert 'class="session-item-notes"' in REVIEW_OVERVIEW_JS
     assert 'esc(s.notes || "No session notes")' in REVIEW_OVERVIEW_JS
+    notes = _css_block(".session-item-notes {")
+    assert "white-space: pre-line" in notes
 
 
 def test_review_detail_and_hover_notes_preserve_newlines_escaped() -> None:
@@ -65,7 +63,7 @@ def test_review_detail_and_hover_notes_preserve_newlines_escaped() -> None:
     assert "overflow-wrap: anywhere" in stint
 
     assert 'class="session-detail-notes"' in REVIEW_PROGRESSION_JS
-    assert "esc(inspected.notes || \"No session notes.\")" in REVIEW_PROGRESSION_JS
+    assert 'esc(inspected.notes || "No session notes.")' in REVIEW_PROGRESSION_JS
     # Label + escaped body — no unescaped notes interpolation.
     assert "+ inspected.notes" not in REVIEW_PROGRESSION_JS
     assert "+ s.notes" not in REVIEW_PROGRESSION_JS
