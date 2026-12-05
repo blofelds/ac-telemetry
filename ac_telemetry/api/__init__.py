@@ -522,6 +522,14 @@ def create_app(
         current = store.current_session()
         return {"session": current}
 
+    # Static path before {session_id} so "suggestions" is not treated as an id.
+    @app.get("/api/sessions/suggestions")
+    def api_session_suggestions(
+        limit: int = Query(default=500, ge=1, le=500),
+    ) -> dict[str, Any]:
+        """Distinct tracks/cars from folded sessions.csv for phone datalists."""
+        return store.list_suggestions(limit=limit)
+
     @app.get("/api/sessions/{session_id}")
     def api_session_get(session_id: str) -> dict[str, Any]:
         row = store.get_session(session_id)
