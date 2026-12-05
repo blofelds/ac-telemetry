@@ -174,17 +174,14 @@ REVIEW_VIEWS_CSS = """
     .session-item-main { min-width: 0; flex: 1; max-width: 100%; }
     .session-item-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 3px; }
     .session-item-title { font-size: 13px; font-weight: 600; color: var(--text); }
-    /* List preview: single-line clamp so note length cannot widen the column.
-       Newlines collapse in the preview; full multi-line text is in session detail. */
+    /* List rows show every note line (row may grow taller); width stays fixed. */
     .session-item-notes {
       font-size: 12px;
       color: var(--text-muted);
       min-width: 0;
       max-width: 100%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
       overflow-wrap: anywhere;
+      white-space: pre-line;
     }
     .session-detail-notes {
       font-size: 12px;
