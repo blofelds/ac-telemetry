@@ -69,8 +69,8 @@ __REVIEW_CSS__
 
         <div class="seg-group" role="group" aria-label="Session type filter">
           <button type="button" class="seg-btn active" data-type="all">All</button>
-          <button type="button" class="seg-btn" data-type="p">Practice (p)</button>
-          <button type="button" class="seg-btn" data-type="r">Race (r)</button>
+          <button type="button" class="seg-btn" data-type="p">Practice</button>
+          <button type="button" class="seg-btn" data-type="r">Race</button>
         </div>
 
         <input
