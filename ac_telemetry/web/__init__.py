@@ -176,14 +176,12 @@ _STATUS_HTML = """<!DOCTYPE html>
     }
     .history li.tap:active { border-color: var(--accent); }
     .history .meta { color: var(--muted); font-size: 0.78rem; margin-top: 0.25rem; }
-    /* History list preview: single-line clamp; full notes in the dossier. */
+    /* History rows show every note line (row may grow taller); width stays fixed. */
     .history .history-notes {
       min-width: 0;
       max-width: 100%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
       overflow-wrap: anywhere;
+      white-space: pre-line;
     }
     .history .chev {
       float: right; color: var(--muted); font-size: 0.85rem; margin-top: 0.1rem;
