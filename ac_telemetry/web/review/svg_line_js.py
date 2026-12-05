@@ -176,7 +176,7 @@ REVIEW_SVG_LINE_JS = r"""
         );
       });
       if (categoryMeta && categoryMeta[idx]) {
-        parts.push('<span class="muted">' + esc(categoryMeta[idx]) + "</span>");
+        parts.push('<span class="muted hover-note">' + esc(categoryMeta[idx]) + "</span>");
       }
       strip.innerHTML = parts.join("");
     }
