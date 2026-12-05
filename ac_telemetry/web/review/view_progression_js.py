@@ -52,6 +52,7 @@ REVIEW_PROGRESSION_JS = r"""
               '<span class="session-item-title">' + esc(s.date_label) + "</span>" +
               helpers.renderTypePill(s.effective_type, s.is_legacy_blank_type) +
               (s.gt_confirmed ? helpers.renderGtBadge() : "") +
+              helpers.renderSessionHash(s) +
             "</div>" +
             '<div class="session-item-notes">' + esc(s.notes || "No session notes") + "</div>" +
           "</div>" +
@@ -124,9 +125,10 @@ REVIEW_PROGRESSION_JS = r"""
           '<div class="card">' +
             '<div class="sec-head" style="margin-bottom:6px">' +
               '<div class="sec-title" style="font-size:13.5px">Session Detail · ' + esc(inspected.date_label) + "</div>" +
-              '<div style="display:flex;gap:5px;align-items:center">' +
+              '<div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">' +
                 helpers.renderTypePill(inspected.effective_type, inspected.is_legacy_blank_type) +
                 (inspected.gt_confirmed ? helpers.renderGtBadge() : "") +
+                helpers.renderSessionHash(inspected) +
               "</div>" +
             "</div>" +
             '<div style="font-size:12px;background:var(--surface-muted);border:1px solid var(--border);border-radius:6px;padding:7px 9px;margin-bottom:10px">' +
