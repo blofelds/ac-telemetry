@@ -11,6 +11,8 @@ import csv
 import logging
 import threading
 import uuid
+from collections import Counter
+from collections.abc import Mapping, Sequence
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -35,6 +37,7 @@ __all__ = [
     "SessionConflict",
     "SessionNotFound",
     "SessionStore",
+    "distinct_recent_values",
     "normalize_session_type",
 ]
 
@@ -67,6 +70,51 @@ def _empty_row(**overrides: Any) -> dict[str, Any]:
     row = {k: "" for k in SESSION_FIELDS}
     row.update(overrides)
     return row
+
+
+def distinct_recent_values(
+    sessions: Sequence[Mapping[str, Any]],
+    field: str,
+) -> list[str]:
+    """Distinct non-blank values for ``field`` from folded sessions.
+
+    ``sessions`` must be newest-first (as ``SessionStore.list_sessions`` returns).
+    Blank/whitespace-only values are ignored. Case-insensitive duplicates keep
+    the most common spelling; ties keep the most recently used spelling.
+    Results are ordered by most recent use first.
+    """
+    groups: dict[str, dict[str, Any]] = {}
+    next_order = 0
+    next_spell = 0
+    for row in sessions:
+        raw = str(row.get(field) or "").strip()
+        if not raw:
+            continue
+        key = raw.casefold()
+        group = groups.get(key)
+        if group is None:
+            group = {
+                "order": next_order,
+                "counts": Counter(),
+                "spell_order": {},
+            }
+            groups[key] = group
+            next_order += 1
+        counts: Counter[str] = group["counts"]
+        counts[raw] += 1
+        spell_order: dict[str, int] = group["spell_order"]
+        if raw not in spell_order:
+            spell_order[raw] = next_spell
+            next_spell += 1
+
+    out: list[str] = []
+    for group in sorted(groups.values(), key=lambda g: int(g["order"])):
+        counts = group["counts"]
+        max_n = max(counts.values())
+        tied = [spelling for spelling, n in counts.items() if n == max_n]
+        tied.sort(key=lambda spelling: int(group["spell_order"][spelling]))
+        out.append(tied[0])
+    return out
 
 
 class SessionStore:
@@ -312,6 +360,14 @@ class SessionStore:
     def recent_sessions(self, limit: int = 10) -> list[dict]:
         """Alias kept for Slice 0 callers."""
         return self.list_sessions(limit=limit)
+
+    def list_suggestions(self, limit: int = 500) -> dict[str, list[str]]:
+        """Distinct tracks/cars from folded history for phone form datalists."""
+        sessions = self.list_sessions(limit=limit)
+        return {
+            "tracks": distinct_recent_values(sessions, "track"),
+            "cars": distinct_recent_values(sessions, "car"),
+        }
 
 
 class SessionNotFound(Exception):
