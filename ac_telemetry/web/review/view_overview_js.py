@@ -53,6 +53,11 @@ REVIEW_OVERVIEW_JS = r"""
         "</div>" +
       "</div>";
 
+    const sessionsById = {};
+    sessions.forEach((s) => {
+      if (s && s.session_id) sessionsById[s.session_id] = s;
+    });
+
     let matrixRowsHtml = "";
     if (!combos.length) {
       matrixRowsHtml = '<tr><td colspan="7" class="muted">No combos in current filter view.</td></tr>';
@@ -69,6 +74,14 @@ REVIEW_OVERVIEW_JS = r"""
           row.gt_count > 0
             ? '<span class="delta-fast">' + esc(row.gt_count + "/" + row.session_count) + "</span>"
             : '<span class="muted">0</span>';
+        const pbSession = row.pb_session_id ? sessionsById[row.pb_session_id] : null;
+        const pbIdentityHtml = pbSession
+          ? '<div class="session-item-head" style="margin-top:4px;margin-bottom:0">' +
+              helpers.renderTypePill(pbSession.effective_type, pbSession.is_legacy_blank_type) +
+              (pbSession.gt_confirmed ? helpers.renderGtBadge() : "") +
+              helpers.renderSessionHash(pbSession) +
+            "</div>"
+          : "";
         return (
           '<tr class="clickable' + (active ? " active-row" : "") + '"' +
             ' data-track="' + esc(row.track) + '"' +
@@ -78,6 +91,7 @@ REVIEW_OVERVIEW_JS = r"""
               '<div class="muted" style="font-size:11px">' +
                 esc(row.car + " · last " + row.last_date) +
               "</div>" +
+              pbIdentityHtml +
             "</td>" +
             '<td class="pb-cell">' + esc(row.pb_time) + "</td>" +
             '<td class="hide-phone">' + esc(row.recent_median_time) + "</td>" +

@@ -68,3 +68,21 @@ def test_overview_recent_session_buttons_render_session_hash_after_badges() -> N
     )
     # Keep empty-lap badge after the quiet hash so type / GT / hash stay grouped.
     assert head_block.index("helpers.renderSessionHash(s)") < head_block.index("emptyTag")
+
+
+def test_overview_pb_matrix_rows_render_pb_session_hash_after_badges() -> None:
+    start = REVIEW_OVERVIEW_JS.index("let matrixRowsHtml")
+    end = REVIEW_OVERVIEW_JS.index(".join(\"\");", start)
+    block = REVIEW_OVERVIEW_JS[start:end]
+    assert "pb_session_id" in block
+    assert "sessionsById[row.pb_session_id]" in REVIEW_OVERVIEW_JS
+    assert "pbIdentityHtml" in block
+    assert (
+        "helpers.renderTypePill(pbSession.effective_type, pbSession.is_legacy_blank_type)"
+        in block
+    )
+    assert "(pbSession.gt_confirmed ? helpers.renderGtBadge() : \"\")" in block
+    assert "helpers.renderSessionHash(pbSession)" in block
+    assert block.index("renderTypePill(pbSession") < block.index(
+        "renderGtBadge()"
+    ) < block.index("renderSessionHash(pbSession)")
