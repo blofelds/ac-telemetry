@@ -944,3 +944,179 @@ def test_score_never_uses_doctored_customer_csv(tmp_path: Path) -> None:
     assert report["write_misses"] == 1
     assert report["write_doubles"] == 1
     assert report["write_pct"] == round(100.0 * 2 / 3, 2)
+
+
+def test_helper_crops_stay_in_wall_window_despite_duplicate_gt_time(
+    tmp_path: Path,
+) -> None:
+    """Early hold must not attach to a later lap just because times match.
+
+    Steal fixture: skips at GT 2 and 14, early OCR hold ``0:59.336`` (CSV #3),
+    Lap 15 GT timed ``0:59.336`` after the early row was corrected away from
+    that text. Windowed pairing keeps the early seqs off Lap 15.
+    """
+    from datetime import datetime, timedelta, timezone
+
+    from ac_telemetry.accuracy.helper import build_helper_page_data, confirm_helper_gt
+    from ac_telemetry.accuracy.paths import session_dir
+
+    data_dir = tmp_path / "sessions"
+    lap_store = LapStore(data_dir)
+    lap_store.ensure()
+    sid = "steal591"
+
+    csv_times = [
+        "1:00.100",
+        "1:00.200",
+        "0:59.336",  # CSV #3 — early hold Gary saw under Lap 15
+        "1:00.400",
+        "1:00.500",
+        "1:00.600",
+        "1:00.700",
+        "1:00.800",
+        "1:00.900",
+        "1:01.000",
+        "1:01.100",
+        "1:01.200",
+        "1:01.300",  # CSV #13 → displayed Lap 15 after two skips
+        "1:01.400",
+        "1:01.500",
+    ]
+    orphan_skip2 = "0:58.900"
+    orphan_skip14 = "0:59.100"
+
+    def _ms(text: str) -> int:
+        mins, rest = text.split(":")
+        return int(round((int(mins) * 60 + float(rest)) * 1000))
+
+    # Shared timeline: hold wall_s and CSV recorded_at use the same clock so
+    # score-style windows line up with tee frames (as on the Pi).
+    t0 = datetime(2026, 12, 5, 12, 0, 0, tzinfo=timezone.utc)
+    # Chronological holds: csv1, orphan@2, csv2..csv12, orphan@14, csv13..csv15
+    hold_texts = (
+        [csv_times[0], orphan_skip2]
+        + csv_times[1:12]
+        + [orphan_skip14]
+        + csv_times[12:]
+    )
+    # Map CSV lap_number → hold index on that timeline.
+    csv_hold_index = {
+        1: 0,
+        2: 2,
+        3: 3,
+        4: 4,
+        5: 5,
+        6: 6,
+        7: 7,
+        8: 8,
+        9: 9,
+        10: 10,
+        11: 11,
+        12: 12,
+        13: 14,
+        14: 15,
+        15: 16,
+    }
+
+    for i, text in enumerate(csv_times, start=1):
+        # Write slightly after the hold starts (hold wall = t0 + hi*60).
+        write_at = t0 + timedelta(seconds=csv_hold_index[i] * 60 + 5)
+        lap_store.append_lap(
+            {
+                "session_id": sid,
+                "lap_number": i,
+                "lap_time": text,
+                "lap_time_ms": _ms(text),
+                "source": "mock",
+                "raw_text": text,
+                "recorded_at": write_at.isoformat(),
+            }
+        )
+
+    sdir = session_dir(data_dir, sid, subdir="accuracy")
+    roi = sdir / "roi"
+    roi.mkdir(parents=True)
+    manifest_lines: list[str] = []
+    seq = 0
+    early_seqs: list[int] = []
+    for hi, text in enumerate(hold_texts):
+        for fi in range(2):
+            seq += 1
+            mono = seq * 100
+            name = f"{seq:06d}_{mono}.jpg"
+            (roi / name).write_bytes(b"\xff\xd8\xff\xd9")
+            wall = (t0 + timedelta(seconds=hi * 60 + fi)).timestamp()
+            manifest_lines.append(
+                json.dumps(
+                    {
+                        "seq": seq,
+                        "session_id": sid,
+                        "mono_s": mono / 1000.0,
+                        "wall_s": wall,
+                        "ok": True,
+                        "text": text,
+                        "lap_time_ms": _ms(text),
+                        "path": f"roi/{name}",
+                    }
+                )
+            )
+            if text == "0:59.336":
+                early_seqs.append(seq)
+    (sdir / "roi_manifest.jsonl").write_text(
+        "\n".join(manifest_lines) + "\n", encoding="utf-8"
+    )
+    assert early_seqs == [7, 8]
+
+    gt_laps: list[dict] = [
+        {"lap_time": csv_times[0], "csv_lap_number": 1, "mark": "normal"},
+        {"lap_time": orphan_skip2, "mark": "skip"},
+    ]
+    for i in range(1, 12):
+        gt_laps.append(
+            {
+                "lap_time": csv_times[i],
+                "csv_lap_number": i + 1,
+                "mark": "normal",
+            }
+        )
+    gt_laps.append({"lap_time": orphan_skip14, "mark": "skip"})
+    for i in range(12, 15):
+        gt_laps.append(
+            {
+                "lap_time": csv_times[i],
+                "csv_lap_number": i + 1,
+                "mark": "normal",
+            }
+        )
+    # Steal setup: correct CSV #3 away from OCR text; Lap 15 (csv #13) wrongly
+    # carries 0:59.336 — global text match would reuse early seqs 7/8.
+    assert gt_laps[3]["csv_lap_number"] == 3
+    assert gt_laps[14]["csv_lap_number"] == 13
+    gt_laps[3]["lap_time"] = "1:00.350"
+    gt_laps[14]["lap_time"] = "0:59.336"
+
+    confirm_helper_gt(
+        data_dir=data_dir,
+        session_id=sid,
+        raw_laps=gt_laps,
+        lap_store=lap_store,
+        score=False,
+    )
+    page = build_helper_page_data(
+        data_dir=data_dir, session_id=sid, lap_store=lap_store
+    )
+    by_index = {lap["gt_index"]: lap for lap in page["laps"]}
+    assert by_index[4]["csv_lap_number"] in (3, "3")
+    assert by_index[4]["lap_time"] == "1:00.350"
+    assert by_index[15]["csv_lap_number"] in (13, "13")
+    assert by_index[15]["lap_time"] == "0:59.336"
+
+    lap4_seqs = [c["seq"] for c in by_index[4]["crops"]]
+    lap15_seqs = [c["seq"] for c in by_index[15]["crops"]]
+    assert lap4_seqs == []  # corrected time — no text match in its window
+    assert not set(lap15_seqs) & set(early_seqs), (
+        f"Lap 15 stole early hold seqs {early_seqs}; got {lap15_seqs}"
+    )
+    for crop in by_index[15]["crops"]:
+        assert crop["seq"] not in early_seqs
+

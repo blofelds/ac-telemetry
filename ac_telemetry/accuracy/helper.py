@@ -19,6 +19,7 @@ from ac_telemetry.accuracy.score import (
     MARK_DOUBLE,
     MARK_NORMAL,
     MARK_SKIP,
+    _sample_windows,
     load_gt_list,
     load_laps_written,
     normalize_lap_text,
@@ -108,22 +109,77 @@ def _crop_url(session_id: str, rel_path: str | None) -> str | None:
     return f"/api/accuracy/sessions/{session_id}/roi/{name}"
 
 
+def _hold_wall_s(hold: list[dict[str, Any]]) -> float | None:
+    """Representative wall time for a hold (first frame with ``wall_s``)."""
+    for frame in hold:
+        if "wall_s" not in frame:
+            continue
+        try:
+            return float(frame["wall_s"])
+        except (TypeError, ValueError):
+            continue
+    return None
+
+
+def _helper_window_matches(
+    laps: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Build score-style match anchors from helper rows with ``csv_recorded_at``."""
+    matches: list[dict[str, Any]] = []
+    for lap in laps:
+        recorded = lap.get("csv_recorded_at")
+        if not recorded:
+            continue
+        matches.append(
+            {
+                "gt_index": lap["gt_index"],
+                "gt": lap,
+                "csv": {
+                    "recorded_at": recorded,
+                    "lap_number": lap.get("csv_lap_number"),
+                },
+            }
+        )
+    return matches
+
+
 def _match_holds_to_laps(
     laps: list[dict[str, Any]],
     holds: list[list[dict[str, Any]]],
+    *,
+    windows: dict[int, tuple[float, float]] | None = None,
 ) -> list[list[dict[str, Any]]]:
-    """Pair each lap with the next unused hold whose OCR text matches."""
-    unused = list(holds)
+    """Pair each lap with an unused hold whose OCR text matches.
+
+    When ``windows`` is provided (same wall-clock windows as scoring), text
+    matching is restricted to holds whose representative ``wall_s`` falls
+    inside that lap's window — so an early crop cannot attach to a later lap
+    just because the GT times collide.
+    """
+    used = [False] * len(holds)
     out: list[list[dict[str, Any]]] = []
     for lap in laps:
         gt_text = normalize_lap_text(lap.get("lap_time"))
         chosen: list[dict[str, Any]] = []
         if gt_text is not None:
-            for i, hold in enumerate(unused):
-                hold_text = normalize_lap_text((hold[0].get("text") if hold else None))
+            win: tuple[float, float] | None = None
+            if windows is not None:
+                gi = lap.get("gt_index")
+                if gi is not None:
+                    win = windows.get(int(gi))
+            for i, hold in enumerate(holds):
+                if used[i]:
+                    continue
+                if win is not None:
+                    wall = _hold_wall_s(hold)
+                    if wall is None or not (win[0] <= wall <= win[1]):
+                        continue
+                hold_text = normalize_lap_text(
+                    (hold[0].get("text") if hold else None)
+                )
                 if hold_text == gt_text:
                     chosen = hold
-                    del unused[i]
+                    used[i] = True
                     break
         out.append(chosen)
     return out
@@ -308,7 +364,21 @@ def build_helper_page_data(
     saved = _load_saved_gt_laps(sdir)
     draft_laps = _merge_saved_marks(draft_laps, saved)
 
-    paired = _match_holds_to_laps(draft_laps, holds)
+    # Wall-clock windows (same construction as score_session / review.md) so
+    # OCR text match cannot pull an early hold onto a later GT row.
+    wall_samples = [
+        {
+            "wall_s": float(row["wall_s"]),
+            "text": row.get("text"),
+            "ok": row.get("ok", True),
+        }
+        for row in manifest
+        if "wall_s" in row
+    ]
+    windows = _sample_windows(
+        draft_laps, _helper_window_matches(draft_laps), wall_samples
+    )
+    paired = _match_holds_to_laps(draft_laps, holds, windows=windows)
     page_laps: list[dict[str, Any]] = []
     for lap, hold in zip(draft_laps, paired, strict=True):
         display = select_display_crops(hold, max_display=2)
