@@ -4,6 +4,57 @@ from __future__ import annotations
 
 REVIEW_PROGRESSION_JS = r"""
 (function () {
+  function renderSessionLapsHtml(session, state, helpers) {
+    const esc = helpers.escapeHtml;
+    return (session.laps || [])
+      .map((lap) => {
+        const hiddenByTrim = state.trimOutliers && lap.is_outlier;
+        const cls = "lap-row" + (lap.is_best ? " best" : "") + (hiddenByTrim ? " trimmed" : "");
+        const timeColor = lap.is_best
+          ? "color:var(--green);font-weight:700"
+          : lap.is_outlier
+            ? "color:var(--amber);font-weight:600"
+            : "color:var(--text);font-weight:500";
+        return (
+          '<div class="' + cls + '">' +
+            '<span class="muted">Lap ' + esc(lap.lap_number) + (lap.note ? " · " + esc(lap.note) : "") + "</span>" +
+            '<span style="' + timeColor + '">' + esc(helpers.formatLapMs(lap.lap_time_ms)) + "</span>" +
+          "</div>"
+        );
+      })
+      .join("");
+  }
+
+  function renderSessionDetailHtml(inspected, state, helpers) {
+    const esc = helpers.escapeHtml;
+    const iqrText = inspected.iqr_ms != null ? (inspected.iqr_ms / 1000).toFixed(3) + "s" : "--";
+    const lapsHtml = renderSessionLapsHtml(inspected, state, helpers);
+    return (
+      '<div class="sec-head" style="margin-bottom:6px">' +
+        '<div class="sec-title" style="font-size:13.5px">Session Detail · ' + esc(inspected.date_label) + "</div>" +
+        '<div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">' +
+          helpers.renderTypePill(inspected.effective_type, inspected.is_legacy_blank_type) +
+          (inspected.gt_confirmed ? helpers.renderGtBadge() : "") +
+          helpers.renderSessionHash(inspected) +
+        "</div>" +
+      "</div>" +
+      '<div style="font-size:12px;background:var(--surface-muted);border:1px solid var(--border);border-radius:6px;padding:7px 9px;margin-bottom:10px">' +
+        '<span class="muted">Notes: </span>' + esc(inspected.notes || "No session notes.") +
+      "</div>" +
+      '<div class="detail-stats">' +
+        '<div class="detail-stat"><div class="k">Best</div><div class="v best">' + esc(inspected.best_time) + "</div></div>" +
+        '<div class="detail-stat"><div class="k">Median</div><div class="v">' + esc(inspected.median_time) + "</div></div>" +
+        '<div class="detail-stat"><div class="k">IQR Spread</div><div class="v">' + esc(iqrText) + "</div></div>" +
+      "</div>" +
+      '<div class="muted" style="font-size:11.5px;margin-bottom:5px">' +
+        "Laps (" + inspected.visible_lap_count + " shown" +
+        (state.trimOutliers && inspected.outlier_count > 0 ? ", " + inspected.outlier_count + " >107% trimmed" : "") +
+        ")" +
+      "</div>" +
+      '<div class="lap-list">' + lapsHtml + "</div>"
+    );
+  }
+
   function renderProgressionView(root, state, helpers) {
     const esc = helpers.escapeHtml;
     const palette = helpers.getThemePalette();
@@ -37,50 +88,46 @@ REVIEW_PROGRESSION_JS = r"""
       })
       .join("");
 
+    // Accordion: at most one session detail open; same button toggles collapse.
     const inspected =
-      comboSessions.find((s) => s.session_id === state.inspectedSessionId) ||
-      comboSessions[comboSessions.length - 1];
+      comboSessions.find((s) => s.session_id === state.inspectedSessionId) || null;
 
     const sessionListHtml = comboSessions
-      .map((s) => {
-        const selected = inspected && inspected.session_id === s.session_id;
+      .map((s, idx) => {
+        const expanded = inspected && inspected.session_id === s.session_id;
+        const detailId = "prog-session-detail-" + idx;
+        const btnStyle = expanded
+          ? "border-color:var(--accent);background:var(--accent-soft)"
+          : "";
+        const detailHtml = expanded
+          ? renderSessionDetailHtml(s, state, helpers)
+          : "";
         return (
-          '<button type="button" class="session-item" data-inspect-sid="' + esc(s.session_id) + '"' +
-          ' style="' + (selected ? "border-color:var(--accent);background:var(--accent-soft)" : "") + '">' +
-          '<div class="session-item-main">' +
-            '<div class="session-item-head">' +
-              '<span class="session-item-title">' + esc(s.date_label) + "</span>" +
-              helpers.renderTypePill(s.effective_type, s.is_legacy_blank_type) +
-              (s.gt_confirmed ? helpers.renderGtBadge() : "") +
-              helpers.renderSessionHash(s) +
+          '<div class="session-block">' +
+            '<button type="button" class="session-item" data-inspect-sid="' + esc(s.session_id) + '"' +
+            ' aria-expanded="' + (expanded ? "true" : "false") + '"' +
+            ' aria-controls="' + detailId + '"' +
+            (btnStyle ? ' style="' + btnStyle + '"' : "") + ">" +
+            '<div class="session-item-main">' +
+              '<div class="session-item-head">' +
+                '<span class="session-item-title">' + esc(s.date_label) + "</span>" +
+                helpers.renderTypePill(s.effective_type, s.is_legacy_blank_type) +
+                (s.gt_confirmed ? helpers.renderGtBadge() : "") +
+                helpers.renderSessionHash(s) +
+              "</div>" +
+              '<div class="session-item-notes">' + esc(s.notes || "No session notes") + "</div>" +
             "</div>" +
-            '<div class="session-item-notes">' + esc(s.notes || "No session notes") + "</div>" +
-          "</div>" +
-          '<div class="pb-cell" style="font-size:12.5px">' + esc(s.best_time) + "</div>" +
-          "</button>"
-        );
-      })
-      .join("");
-
-    const lapsHtml = (inspected.laps || [])
-      .map((lap) => {
-        const hiddenByTrim = state.trimOutliers && lap.is_outlier;
-        const cls = "lap-row" + (lap.is_best ? " best" : "") + (hiddenByTrim ? " trimmed" : "");
-        const timeColor = lap.is_best
-          ? "color:var(--green);font-weight:700"
-          : lap.is_outlier
-            ? "color:var(--amber);font-weight:600"
-            : "color:var(--text);font-weight:500";
-        return (
-          '<div class="' + cls + '">' +
-            '<span class="muted">Lap ' + esc(lap.lap_number) + (lap.note ? " · " + esc(lap.note) : "") + "</span>" +
-            '<span style="' + timeColor + '">' + esc(helpers.formatLapMs(lap.lap_time_ms)) + "</span>" +
+            '<div class="pb-cell" style="font-size:12.5px">' + esc(s.best_time) + "</div>" +
+            "</button>" +
+            '<div id="' + detailId + '" class="session-detail-popunder" role="region"' +
+            ' aria-label="Session detail"' +
+            (expanded ? "" : " hidden") + ">" +
+              detailHtml +
+            "</div>" +
           "</div>"
         );
       })
       .join("");
-
-    const iqrText = inspected.iqr_ms != null ? (inspected.iqr_ms / 1000).toFixed(3) + "s" : "--";
 
     root.innerHTML =
       '<div class="stack">' +
@@ -114,38 +161,11 @@ REVIEW_PROGRESSION_JS = r"""
           '<div id="prog-chart"></div>' +
         "</div>" +
 
-        '<div class="two-col">' +
-          '<div class="card">' +
-            '<div class="sec-title" style="font-size:13.5px;margin-bottom:8px">' +
-              "Sessions in Progression (" + comboSessions.length + ")" +
-            "</div>" +
-            '<div class="session-list" id="prog-sessions">' + sessionListHtml + "</div>" +
+        '<div class="card">' +
+          '<div class="sec-title" style="font-size:13.5px;margin-bottom:8px">' +
+            "Sessions in Progression (" + comboSessions.length + ")" +
           "</div>" +
-
-          '<div class="card">' +
-            '<div class="sec-head" style="margin-bottom:6px">' +
-              '<div class="sec-title" style="font-size:13.5px">Session Detail · ' + esc(inspected.date_label) + "</div>" +
-              '<div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">' +
-                helpers.renderTypePill(inspected.effective_type, inspected.is_legacy_blank_type) +
-                (inspected.gt_confirmed ? helpers.renderGtBadge() : "") +
-                helpers.renderSessionHash(inspected) +
-              "</div>" +
-            "</div>" +
-            '<div style="font-size:12px;background:var(--surface-muted);border:1px solid var(--border);border-radius:6px;padding:7px 9px;margin-bottom:10px">' +
-              '<span class="muted">Notes: </span>' + esc(inspected.notes || "No session notes.") +
-            "</div>" +
-            '<div class="detail-stats">' +
-              '<div class="detail-stat"><div class="k">Best</div><div class="v best">' + esc(inspected.best_time) + "</div></div>" +
-              '<div class="detail-stat"><div class="k">Median</div><div class="v">' + esc(inspected.median_time) + "</div></div>" +
-              '<div class="detail-stat"><div class="k">IQR Spread</div><div class="v">' + esc(iqrText) + "</div></div>" +
-            "</div>" +
-            '<div class="muted" style="font-size:11.5px;margin-bottom:5px">' +
-              "Laps (" + inspected.visible_lap_count + " shown" +
-              (state.trimOutliers && inspected.outlier_count > 0 ? ", " + inspected.outlier_count + " >107% trimmed" : "") +
-              ")" +
-            "</div>" +
-            '<div class="lap-scroll">' + lapsHtml + "</div>" +
-          "</div>" +
+          '<div class="session-list" id="prog-sessions">' + sessionListHtml + "</div>" +
         "</div>" +
       "</div>";
 
@@ -201,7 +221,14 @@ REVIEW_PROGRESSION_JS = r"""
     });
     root.querySelectorAll("#prog-sessions button[data-inspect-sid]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        helpers.selectInspectedSession(btn.getAttribute("data-inspect-sid"));
+        const sid = btn.getAttribute("data-inspect-sid");
+        if (state.inspectedSessionId === sid) {
+          // Collapse the open pop-under; chart/other sessions can reopen it.
+          state.inspectedSessionId = null;
+          helpers.rerender();
+          return;
+        }
+        helpers.selectInspectedSession(sid);
       });
     });
   }
