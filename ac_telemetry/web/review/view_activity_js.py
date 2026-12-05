@@ -51,10 +51,11 @@ REVIEW_ACTIVITY_JS = r"""
         '<div class="card">' +
           '<div class="sec-head">' +
             "<div>" +
-              '<div class="sec-title">Weekly Seat-Time: Practice vs Race Laps</div>' +
+              '<div class="sec-title">Weekly Seat-Time: Practice, Race &amp; Technique Laps</div>' +
               '<div class="sec-sub">' +
                 "Total: " + esc(activity.practice_total_laps || 0) + " practice laps · " +
-                esc(activity.race_total_laps || 0) + " race laps across " +
+                esc(activity.race_total_laps || 0) + " race laps · " +
+                esc(activity.technique_total_laps || 0) + " technique laps across " +
                 esc(summary.session_count || 0) + " sessions" +
               "</div>" +
             "</div>" +
@@ -107,6 +108,12 @@ REVIEW_ACTIVITY_JS = r"""
             color: palette.amber,
             values: weeks.map((w) => Number(w.race_laps || 0)),
           },
+          {
+            id: "technique",
+            name: "Technique",
+            color: palette.purple,
+            values: weeks.map((w) => Number(w.technique_laps || 0)),
+          },
         ],
         stacked: true,
         signed: false,
@@ -115,7 +122,7 @@ REVIEW_ACTIVITY_JS = r"""
         formatY: (v) => String(Math.round(v)),
         formatVal: (v) => v + " laps",
         caption:
-          "Source: sessions.csv + laps.csv · Weekly Practice (including legacy blank session_type) versus Race lap split.",
+          "Source: sessions.csv + laps.csv · Weekly Practice (including legacy blank session_type), Race, and Technique lap split.",
       },
       helpers
     );

@@ -87,6 +87,7 @@ REVIEW_VIEWS_CSS = """
     }
     .pill-type.practice { border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent); }
     .pill-type.race { border: 1px solid var(--amber); background: var(--amber-soft); color: var(--amber); }
+    .pill-type.technique { border: 1px solid var(--purple); background: var(--purple-soft); color: var(--purple); }
     .badge-gt {
       display: inline-flex;
       align-items: center;

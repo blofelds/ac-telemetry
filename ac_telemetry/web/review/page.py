@@ -71,6 +71,7 @@ __REVIEW_CSS__
           <button type="button" class="seg-btn active" data-type="all">All</button>
           <button type="button" class="seg-btn" data-type="p">Practice</button>
           <button type="button" class="seg-btn" data-type="r">Race</button>
+          <button type="button" class="seg-btn" data-type="t">Technique</button>
         </div>
 
         <input
