@@ -13,7 +13,7 @@ REVIEW_PVR_JS = r"""
     if (!pvr.length) {
       root.innerHTML =
         '<div class="card empty-state">' +
-        "<strong>No combos with both Practice (p) and Race (r) sessions</strong>" +
+        "<strong>No combos with both Practice and Race sessions</strong>" +
         "Record both Practice and Race stints for the same Track and Car, or set the type filter to All." +
         "</div>";
       return;
@@ -58,7 +58,7 @@ REVIEW_PVR_JS = r"""
               '<div class="sec-sub">' +
                 "Positive values = Race slower than Practice (traffic, fuel, tyre management) · " +
                 esc(summary.legacy_blank_count || 0) +
-                " legacy rows with blank <code>session_type</code> grouped under Practice (p)" +
+                " legacy rows with blank <code>session_type</code> grouped under Practice" +
               "</div>" +
             "</div>" +
           "</div>" +
@@ -67,7 +67,7 @@ REVIEW_PVR_JS = r"""
 
         '<div class="card">' +
           '<div class="sec-head">' +
-            '<div class="sec-title">Practice (p) vs Race (r) Pace &amp; Consistency Breakdown</div>' +
+            '<div class="sec-title">Practice vs Race Pace &amp; Consistency Breakdown</div>' +
             '<div class="sec-caption">Click any row to open its Pace Progression · lap times in m:ss.sss</div>' +
           "</div>" +
           '<div class="table-wrap">' +

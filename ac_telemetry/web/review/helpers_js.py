@@ -63,11 +63,11 @@ REVIEW_HELPERS_JS = r"""
     const isRace = effectiveType === "r";
     const cls = isRace ? "race" : "practice";
     const title = isLegacy
-      ? "Legacy blank session_type: grouped under Practice (p)"
+      ? "Legacy blank session_type: grouped under Practice"
       : isRace
-        ? "Race session (r)"
-        : "Practice session (p)";
-    const label = (isRace ? "Race (r)" : "Practice (p)") + (isLegacy ? "*" : "");
+        ? "Race session"
+        : "Practice session";
+    const label = (isRace ? "Race" : "Practice") + (isLegacy ? "*" : "");
     return '<span class="pill-type ' + cls + '" title="' + escapeHtml(title) + '">' +
       escapeHtml(label) + "</span>";
   }

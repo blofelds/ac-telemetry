@@ -13,7 +13,7 @@ def test_practice_vs_race_view_registered_with_signed_chart_and_table() -> None:
         "Race Minus Practice Pace Delta by Track &amp; Car (seconds)",
         "Race - Practice Delta (s)",
         "Track & Car Combo",
-        "Practice (p) vs Race (r) Pace &amp; Consistency Breakdown",
+        "Practice vs Race Pace &amp; Consistency Breakdown",
         'id="pvr-table"',
         "signed: true",
         "tyre",

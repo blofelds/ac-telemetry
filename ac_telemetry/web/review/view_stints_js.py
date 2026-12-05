@@ -37,7 +37,9 @@ REVIEW_STINTS_JS = r"""
           (isSel ? "var(--text)" : "var(--text-muted)") + '">' +
             '<span class="chip-dot" style="background:' + color + '"></span>' +
             '<span style="font-weight:' + (isSel ? "600" : "500") + '">' +
-              esc(s.date_label + " (" + s.effective_type.toUpperCase() + ")") +
+              esc(
+                s.date_label + " (" + (s.effective_type === "r" ? "Race" : "Practice") + ")"
+              ) +
             "</span>" +
             '<span class="muted">' + esc(s.best_time) + "</span>" +
             (s.gt_confirmed ? helpers.renderGtBadge() : "") +
@@ -180,7 +182,7 @@ REVIEW_STINTS_JS = r"""
       });
       return {
         id: s.session_id,
-        name: s.date_label + " (" + s.effective_type.toUpperCase() + ")",
+        name: s.date_label + " (" + (s.effective_type === "r" ? "Race" : "Practice") + ")",
         color: colors[idx % colors.length],
         values,
       };

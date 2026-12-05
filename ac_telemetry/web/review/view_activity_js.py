@@ -51,7 +51,7 @@ REVIEW_ACTIVITY_JS = r"""
         '<div class="card">' +
           '<div class="sec-head">' +
             "<div>" +
-              '<div class="sec-title">Weekly Seat-Time: Practice (p) vs Race (r) Laps</div>' +
+              '<div class="sec-title">Weekly Seat-Time: Practice vs Race Laps</div>' +
               '<div class="sec-sub">' +
                 "Total: " + esc(activity.practice_total_laps || 0) + " practice laps · " +
                 esc(activity.race_total_laps || 0) + " race laps across " +
@@ -97,13 +97,13 @@ REVIEW_ACTIVITY_JS = r"""
         series: [
           {
             id: "practice",
-            name: "Practice (p)",
+            name: "Practice",
             color: palette.accent,
             values: weeks.map((w) => Number(w.practice_laps || 0)),
           },
           {
             id: "race",
-            name: "Race (r)",
+            name: "Race",
             color: palette.amber,
             values: weeks.map((w) => Number(w.race_laps || 0)),
           },
