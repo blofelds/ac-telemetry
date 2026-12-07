@@ -152,6 +152,12 @@ def test_status_html_end_session_driven_laps_prompt() -> None:
     opener_body = opener.split('$("btn-end-confirm").addEventListener', 1)[0]
     assert "openEndDialog" in opener_body
     assert "/end" not in opener_body
+    # Long stints need up to 99; options + preselect clamp share one constant.
+    assert "const DRIVEN_LAPS_MAX = 99" in STATUS_HTML
+    assert "i <= DRIVEN_LAPS_MAX" in STATUS_HTML
+    assert "Math.min(DRIVEN_LAPS_MAX," in STATUS_HTML
+    assert "i <= 40" not in STATUS_HTML
+    assert "Math.min(40," not in STATUS_HTML
 
 
 def test_end_session_flushes_mid_session_track_car_notes(tmp_path: Path) -> None:
