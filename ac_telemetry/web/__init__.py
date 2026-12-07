@@ -955,6 +955,9 @@ _STATUS_HTML = """<!DOCTYPE html>
     });
     window.addEventListener("hashchange", syncHashRoute);
 
+    // Phone end-session picker: allow long stints without capping mid-race.
+    const DRIVEN_LAPS_MAX = 99;
+
     function notesWithDrivenLaps(notes, n) {
       // Append a clear driven-laps line for later GT / accuracy review.
       const line = "Driven laps: " + n;
@@ -965,7 +968,7 @@ _STATUS_HTML = """<!DOCTYPE html>
     function fillDrivenLapsOptions() {
       const sel = $("driven-laps");
       if (sel.options.length) return;
-      for (let i = 0; i <= 40; i++) {
+      for (let i = 0; i <= DRIVEN_LAPS_MAX; i++) {
         const opt = document.createElement("option");
         opt.value = String(i);
         opt.textContent = String(i);
@@ -977,7 +980,7 @@ _STATUS_HTML = """<!DOCTYPE html>
       fillDrivenLapsOptions();
       // Starting guess from recorded stint rows; operator corrects for misses/extras.
       const recorded = document.querySelectorAll("#stint li:not(.empty)").length;
-      $("driven-laps").value = String(Math.min(40, Math.max(0, recorded)));
+      $("driven-laps").value = String(Math.min(DRIVEN_LAPS_MAX, Math.max(0, recorded)));
       $("end-dialog").classList.remove("is-hidden");
     }
 
