@@ -71,7 +71,7 @@ Profiles are **named** (`pi2b`, `pi5`) so board limits are not sprinkled through
 
 ## Persistence (CSV first)
 
-- `sessions.csv` — session metadata + optional capture snapshot
+- `sessions.csv` — session metadata + optional capture snapshot; race rows may also store `opposition`, `grid_position`, and `finish_position`
 - `laps.csv` — `session_id`, `lap_number`, `lap_time`, `lap_time_ms`, …
 - Column sets designed to survive a future SQLite migration
 

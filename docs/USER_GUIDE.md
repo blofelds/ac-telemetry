@@ -50,7 +50,7 @@ ac-telemetry --backend mock
 ```
 
 1. Open `http://127.0.0.1:8741/` — lap strip + session form + capture status.
-2. **Start session** (track / car / notes).
+2. **Start session** (track / car / notes). For **Race**, optional Opposition and starting grid appear under the type radios; finishing position (`0 (DNF)` if needed) is on the end sheet.
 3. With `detect.lap_time.reader: mock`, a synthetic lap appears every ~45s.
 4. Check `data/sessions/laps.csv` and `GET /api/laps`.
 5. **End session** when done.
@@ -161,11 +161,13 @@ Move/copy the `.mjpeg` (or `.avi` fallback) from `data/recordings/` (or configur
 ```bash
 curl -s -X POST http://127.0.0.1:8741/api/sessions \
   -H 'Content-Type: application/json' \
-  -d '{"track":"Monza","car":"Ferrari 488 GT3","notes":""}'
+  -d '{"track":"Monza","car":"Ferrari 488 GT3","notes":"","session_type":"r","opposition":"h","grid_position":4}'
 
 curl -s http://127.0.0.1:8741/api/laps/current
 curl -s http://127.0.0.1:8741/api/laps
-curl -s -X POST http://127.0.0.1:8741/api/sessions/current/end
+curl -s -X POST http://127.0.0.1:8741/api/sessions/current/end \
+  -H 'Content-Type: application/json' \
+  -d '{"finish_position":2}'
 ```
 
 ## Metrics
