@@ -38,7 +38,7 @@ class SessionCreate(BaseModel):
     # Legacy phone checkbox: true → ``r``, false/omit → ``p`` when session_type blank.
     race: bool = False
     # Race-only; practice/technique ignore these and store blanks.
-    opposition: str | None = Field(default=None, max_length=8)
+    opposition: str | None = Field(default=None, max_length=32)
     grid_position: int | str | None = None
 
 
@@ -48,7 +48,7 @@ class SessionUpdate(BaseModel):
     track: str | None = Field(default=None, max_length=120)
     car: str | None = Field(default=None, max_length=120)
     notes: str | None = Field(default=None, max_length=2000)
-    opposition: str | None = Field(default=None, max_length=8)
+    opposition: str | None = Field(default=None, max_length=32)
     grid_position: int | str | None = None
 
 
