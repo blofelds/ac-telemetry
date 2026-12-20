@@ -40,7 +40,12 @@ __all__ = [
     "SessionNotFound",
     "SessionStore",
     "distinct_recent_values",
+    "format_race_result_line",
+    "normalize_finish_position",
+    "normalize_grid_position",
+    "normalize_opposition",
     "normalize_session_type",
+    "race_result_fields",
 ]
 
 SESSION_FIELDS = [
@@ -51,6 +56,9 @@ SESSION_FIELDS = [
     "car",
     "notes",
     "session_type",
+    "opposition",
+    "grid_position",
+    "finish_position",
     "backend",
     "profile",
     "device",
@@ -64,8 +72,149 @@ SESSION_FIELDS = [
 ]
 
 
+# Named AI / human opposition levels. CSV stores the stable code, not the label.
+OPPOSITION_LEVELS: tuple[tuple[str, str], ...] = (
+    ("ve", "Very Easy"),
+    ("e", "Easy"),
+    ("m", "Medium"),
+    ("h", "Hard"),
+    ("vh", "Very Hard"),
+    ("a", "Alien"),
+    ("hu", "Human"),
+)
+OPPOSITION_CODES = tuple(code for code, _label in OPPOSITION_LEVELS)
+OPPOSITION_LABELS = dict(OPPOSITION_LEVELS)
+GRID_POSITION_MIN = 1
+GRID_POSITION_MAX = 24
+FINISH_POSITION_MIN = 0
+FINISH_POSITION_MAX = 24
+
+
 def _utc_now_iso() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+
+
+def _blank_to_none(value: Any) -> Any:
+    if value is None:
+        return None
+    if isinstance(value, str) and not value.strip():
+        return None
+    return value
+
+
+def normalize_opposition(value: Any) -> str:
+    """Return a stable opposition code, or ``""`` when blank.
+
+    Raises ``ValueError`` when a non-blank value is not one of the codes.
+    """
+    raw = _blank_to_none(value)
+    if raw is None:
+        return ""
+    code = str(raw).strip().lower()
+    if code not in OPPOSITION_LABELS:
+        allowed = ", ".join(OPPOSITION_CODES)
+        raise ValueError(f"opposition must be one of: {allowed}")
+    return code
+
+
+def _normalize_bounded_int(
+    value: Any,
+    *,
+    field: str,
+    minimum: int,
+    maximum: int,
+) -> str:
+    raw = _blank_to_none(value)
+    if raw is None:
+        return ""
+    if isinstance(raw, bool):
+        raise ValueError(f"{field} must be an integer from {minimum} to {maximum}")
+    try:
+        if isinstance(raw, int):
+            number = raw
+        else:
+            text = str(raw).strip()
+            if text.startswith("+"):
+                text = text[1:]
+            number = int(text, 10)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(
+            f"{field} must be an integer from {minimum} to {maximum}"
+        ) from exc
+    if number < minimum or number > maximum:
+        raise ValueError(f"{field} must be an integer from {minimum} to {maximum}")
+    return str(number)
+
+
+def normalize_grid_position(value: Any) -> str:
+    """Return starting grid ``1``–``24``, or ``""`` when blank."""
+    return _normalize_bounded_int(
+        value,
+        field="grid_position",
+        minimum=GRID_POSITION_MIN,
+        maximum=GRID_POSITION_MAX,
+    )
+
+
+def normalize_finish_position(value: Any) -> str:
+    """Return finishing position ``0``–``24`` (``0`` = DNF), or ``""`` when blank."""
+    return _normalize_bounded_int(
+        value,
+        field="finish_position",
+        minimum=FINISH_POSITION_MIN,
+        maximum=FINISH_POSITION_MAX,
+    )
+
+
+def race_result_fields(
+    session_type: str,
+    *,
+    opposition: Any = "",
+    grid_position: Any = "",
+    finish_position: Any = "",
+) -> dict[str, str]:
+    """Validate race-result values, then blank them unless the session is a race."""
+    opp = normalize_opposition(opposition)
+    grid = normalize_grid_position(grid_position)
+    finish = normalize_finish_position(finish_position)
+    if session_type != SESSION_TYPE_RACE:
+        return {"opposition": "", "grid_position": "", "finish_position": ""}
+    return {
+        "opposition": opp,
+        "grid_position": grid,
+        "finish_position": finish,
+    }
+
+
+def format_race_result_line(
+    session_type: Any,
+    *,
+    opposition: Any = "",
+    grid_position: Any = "",
+    finish_position: Any = "",
+) -> str:
+    """Short display line such as ``Opposition: Hard · P4 → P2``.
+
+    Blank parts are omitted. Finish ``0`` is shown as DNF. Non-race sessions
+    return an empty string.
+    """
+    if str(session_type or "").strip().lower() not in (SESSION_TYPE_RACE, "race"):
+        return ""
+    parts: list[str] = []
+    code = str(opposition or "").strip().lower()
+    label = OPPOSITION_LABELS.get(code)
+    if label:
+        parts.append(f"Opposition: {label}")
+    grid = str(grid_position or "").strip()
+    finish = str(finish_position or "").strip()
+    finish_text = "DNF" if finish == "0" else (f"P{finish}" if finish else "")
+    if grid and finish_text:
+        parts.append(f"P{grid} → {finish_text}")
+    elif grid:
+        parts.append(f"P{grid}")
+    elif finish_text:
+        parts.append(finish_text)
+    return " · ".join(parts)
 
 
 def _empty_row(**overrides: Any) -> dict[str, Any]:
@@ -170,6 +319,8 @@ class SessionStore:
         notes: str = "",
         race: bool | None = None,
         session_type: str = "",
+        opposition: Any = "",
+        grid_position: Any = "",
         stats: CaptureStats | None = None,
     ) -> dict:
         """Create a running session from phone/API metadata."""
@@ -181,13 +332,24 @@ class SessionStore:
                     f"Session {open_id} is already running; end it first"
                 )
             session_id = uuid.uuid4().hex[:12]
+            kind = normalize_session_type(session_type, race=race)
+            # Finish is unknown at start; only opposition and grid are stored.
+            race_meta = race_result_fields(
+                kind,
+                opposition=opposition,
+                grid_position=grid_position,
+                finish_position="",
+            )
             row = _empty_row(
                 session_id=session_id,
                 started_at=_utc_now_iso(),
                 track=(track or "").strip(),
                 car=(car or "").strip(),
                 notes=(notes or "").strip(),
-                session_type=normalize_session_type(session_type, race=race),
+                session_type=kind,
+                opposition=race_meta["opposition"],
+                grid_position=race_meta["grid_position"],
+                finish_position="",
                 status="running",
             )
             if stats is not None:
@@ -209,13 +371,21 @@ class SessionStore:
         track: str | None = None,
         car: str | None = None,
         notes: str | None = None,
+        opposition: Any = None,
+        grid_position: Any = None,
     ) -> dict:
         """Update metadata on a running session and append a CSV row (last wins).
 
-        Only ``track`` / ``car`` / ``notes`` may change. Omitted kwargs (``None``)
-        leave the existing value alone; provided strings are stripped.
+        Track / car / notes / opposition / grid may change. Finish is stored
+        only on end. Omitted kwargs (``None``) leave the existing value alone.
         """
-        if track is None and car is None and notes is None:
+        if (
+            track is None
+            and car is None
+            and notes is None
+            and opposition is None
+            and grid_position is None
+        ):
             row = self.get_session(session_id)
             if row is None:
                 raise SessionNotFound(f"Unknown session: {session_id}")
@@ -226,6 +396,13 @@ class SessionStore:
             if row is None:
                 raise SessionNotFound(f"No running session: {session_id}")
             self._apply_metadata(row, track=track, car=car, notes=notes)
+            self._apply_race_metadata(
+                row,
+                opposition=opposition,
+                grid_position=grid_position,
+                finish_position=None,
+                allow_finish=False,
+            )
             self._append(row)
         logger.info(
             "Session updated id=%s track=%r car=%r",
@@ -242,12 +419,15 @@ class SessionStore:
         track: str | None = None,
         car: str | None = None,
         notes: str | None = None,
+        opposition: Any = None,
+        grid_position: Any = None,
+        finish_position: Any = None,
         stats: CaptureStats | None = None,
     ) -> dict:
         """Mark a session stopped and append the final CSV row.
 
-        Optional ``track`` / ``car`` / ``notes`` flush phone edits made after
-        start onto the stopped row (last-row-wins).
+        Optional ``track`` / ``car`` / ``notes`` / race fields flush phone edits
+        made after start onto the stopped row (last-row-wins).
         """
         self.ensure()
         with self._lock:
@@ -261,6 +441,13 @@ class SessionStore:
                     raise SessionConflict(f"Session {session_id} already ended")
                 row = dict(row)
             self._apply_metadata(row, track=track, car=car, notes=notes)
+            self._apply_race_metadata(
+                row,
+                opposition=opposition,
+                grid_position=grid_position,
+                finish_position=finish_position,
+                allow_finish=True,
+            )
             row["ended_at"] = _utc_now_iso()
             row["status"] = "stopped"
             if stats is not None:
@@ -275,6 +462,9 @@ class SessionStore:
         track: str | None = None,
         car: str | None = None,
         notes: str | None = None,
+        opposition: Any = None,
+        grid_position: Any = None,
+        finish_position: Any = None,
         stats: CaptureStats | None = None,
     ) -> dict:
         current = self.current_session()
@@ -285,6 +475,9 @@ class SessionStore:
             track=track,
             car=car,
             notes=notes,
+            opposition=opposition,
+            grid_position=grid_position,
+            finish_position=finish_position,
             stats=stats,
         )
 
@@ -302,6 +495,37 @@ class SessionStore:
             row["car"] = car.strip()
         if notes is not None:
             row["notes"] = notes.strip()
+
+    @staticmethod
+    def _apply_race_metadata(
+        row: dict,
+        *,
+        opposition: Any,
+        grid_position: Any,
+        finish_position: Any,
+        allow_finish: bool,
+    ) -> None:
+        kind = str(row.get("session_type") or "")
+        if kind != SESSION_TYPE_RACE:
+            row["opposition"] = ""
+            row["grid_position"] = ""
+            row["finish_position"] = ""
+            # Still reject out-of-range values so bad clients fail loudly.
+            if opposition is not None:
+                normalize_opposition(opposition)
+            if grid_position is not None:
+                normalize_grid_position(grid_position)
+            if allow_finish and finish_position is not None:
+                normalize_finish_position(finish_position)
+            return
+        if opposition is not None:
+            row["opposition"] = normalize_opposition(opposition)
+        if grid_position is not None:
+            row["grid_position"] = normalize_grid_position(grid_position)
+        if allow_finish and finish_position is not None:
+            row["finish_position"] = normalize_finish_position(finish_position)
+        elif not allow_finish:
+            row["finish_position"] = row.get("finish_position") or ""
 
     @staticmethod
     def _apply_capture_snapshot(
