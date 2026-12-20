@@ -395,6 +395,13 @@ class SessionStore:
             row = self._open.get(session_id)
             if row is None:
                 raise SessionNotFound(f"No running session: {session_id}")
+            # Validate before mutating so a 422 cannot leave a half-updated row.
+            self._validate_race_inputs(
+                opposition=opposition,
+                grid_position=grid_position,
+                finish_position=None,
+                allow_finish=False,
+            )
             self._apply_metadata(row, track=track, car=car, notes=notes)
             self._apply_race_metadata(
                 row,
@@ -431,7 +438,8 @@ class SessionStore:
         """
         self.ensure()
         with self._lock:
-            row = self._open.pop(session_id, None)
+            row = self._open.get(session_id)
+            recovered = False
             if row is None:
                 # Recover from process restart: load last known row from CSV.
                 row = self._lookup_unlocked(session_id)
@@ -440,6 +448,16 @@ class SessionStore:
                 if row.get("status") == "stopped" and row.get("ended_at"):
                     raise SessionConflict(f"Session {session_id} already ended")
                 row = dict(row)
+                recovered = True
+            # Validate before pop so a bad finish/grid cannot drop the live session.
+            self._validate_race_inputs(
+                opposition=opposition,
+                grid_position=grid_position,
+                finish_position=finish_position,
+                allow_finish=True,
+            )
+            if not recovered:
+                self._open.pop(session_id, None)
             self._apply_metadata(row, track=track, car=car, notes=notes)
             self._apply_race_metadata(
                 row,
@@ -495,6 +513,21 @@ class SessionStore:
             row["car"] = car.strip()
         if notes is not None:
             row["notes"] = notes.strip()
+
+    @staticmethod
+    def _validate_race_inputs(
+        *,
+        opposition: Any,
+        grid_position: Any,
+        finish_position: Any,
+        allow_finish: bool,
+    ) -> None:
+        if opposition is not None:
+            normalize_opposition(opposition)
+        if grid_position is not None:
+            normalize_grid_position(grid_position)
+        if allow_finish and finish_position is not None:
+            normalize_finish_position(finish_position)
 
     @staticmethod
     def _apply_race_metadata(
