@@ -155,6 +155,7 @@ _STATUS_HTML = """<!DOCTYPE html>
     .badge.type-p { background: #16253f; color: var(--accent); }
     .badge.type-r { background: #2b2110; color: var(--warn); }
     .badge.type-t { background: #231b33; color: #a78bfa; }
+    .race-start-fields { margin-top: 0.35rem; }
     .dialog-backdrop {
       position: fixed; inset: 0; z-index: 40;
       display: flex; align-items: flex-end; justify-content: center;
@@ -235,6 +236,11 @@ _STATUS_HTML = """<!DOCTYPE html>
       max-width: 100%;
       overflow-wrap: anywhere;
       white-space: pre-line;
+    }
+    .history .history-result {
+      color: var(--muted);
+      font-size: 0.78rem;
+      margin-top: 0.25rem;
     }
     .history .chev {
       float: right; color: var(--muted); font-size: 0.85rem; margin-top: 0.1rem;
@@ -319,6 +325,9 @@ _STATUS_HTML = """<!DOCTYPE html>
       white-space: pre-line;
     }
     .dossier-notes.empty { color: var(--muted); white-space: normal; }
+    .dossier-result {
+      color: var(--muted); font-size: 0.88rem; margin: -0.45rem 0 0.85rem;
+    }
     .view-toggle {
       display: inline-flex; gap: 0; margin: 0.25rem 0 0.75rem;
       border: 1px solid var(--line); border-radius: 6px; overflow: hidden;
@@ -429,6 +438,21 @@ _STATUS_HTML = """<!DOCTYPE html>
         Technique
       </label>
     </div>
+    <div id="race-start-fields" class="race-start-fields is-hidden">
+      <label for="opposition">Opposition</label>
+      <select id="opposition" aria-label="Opposition">
+        <option value="">—</option>
+        <option value="ve">Very Easy</option>
+        <option value="e">Easy</option>
+        <option value="m">Medium</option>
+        <option value="h">Hard</option>
+        <option value="vh">Very Hard</option>
+        <option value="a">Alien</option>
+        <option value="hu">Human</option>
+      </select>
+      <label for="grid-position">Starting grid</label>
+      <select id="grid-position" aria-label="Starting grid"></select>
+    </div>
     <div class="actions">
       <button type="button" class="btn-start" id="btn-start">Start session</button>
       <button type="button" class="btn-end" id="btn-end" disabled>End session</button>
@@ -470,6 +494,10 @@ _STATUS_HTML = """<!DOCTYPE html>
       </p>
       <label for="driven-laps">Driven laps</label>
       <select id="driven-laps" aria-label="Driven laps"></select>
+      <div id="finish-position-wrap" class="is-hidden">
+        <label for="finish-position">Finishing position</label>
+        <select id="finish-position" aria-label="Finishing position"></select>
+      </div>
       <div class="actions">
         <button type="button" class="btn-cancel" id="btn-end-cancel">Cancel</button>
         <button type="button" class="btn-end" id="btn-end-confirm">End session</button>
@@ -481,6 +509,7 @@ _STATUS_HTML = """<!DOCTYPE html>
     <button type="button" class="btn-back" id="dossier-back">← History</button>
     <div class="dossier-title" id="dossier-title">Session</div>
     <p class="dossier-meta" id="dossier-meta"></p>
+    <p class="dossier-result is-hidden" id="dossier-result"></p>
     <div class="dossier-notes empty" id="dossier-notes">No notes.</div>
     <div class="grid" style="margin-bottom:0.75rem">
       <div class="stat"><div class="label">Laps</div><div class="value" id="dossier-laps-n">—</div></div>
@@ -507,6 +536,7 @@ _STATUS_HTML = """<!DOCTYPE html>
     const SESSION_TYPE_KEY = "ac_telemetry_session_type";
     const LEGACY_RACE_KEY = "ac_telemetry_race";
     let currentId = null;
+    let runningSessionType = null;
     let dossierId = null;
     let dossierView = "list";
     let dossierPoll = null;
@@ -544,6 +574,64 @@ _STATUS_HTML = """<!DOCTYPE html>
       const code = (value === "r" || value === "t") ? value : "p";
       return '<span class="badge type-' + code + '">' +
         escapeHtml(sessionTypeLabel(code)) + "</span>";
+    }
+
+    const OPPOSITION_LABELS = {
+      ve: "Very Easy",
+      e: "Easy",
+      m: "Medium",
+      h: "Hard",
+      vh: "Very Hard",
+      a: "Alien",
+      hu: "Human",
+    };
+
+    function isRaceUi() {
+      // Type radios lock after Start, so live race fields follow the running row.
+      if (runningSessionType) return runningSessionType === "r";
+      return selectedSessionType() === "r";
+    }
+
+    function fillPositionOptions(sel, from, to, zeroLabel) {
+      if (!sel || sel.options.length) return;
+      const blank = document.createElement("option");
+      blank.value = "";
+      blank.textContent = "—";
+      sel.appendChild(blank);
+      for (let i = from; i <= to; i++) {
+        const opt = document.createElement("option");
+        opt.value = String(i);
+        opt.textContent = (i === 0 && zeroLabel) ? zeroLabel : String(i);
+        sel.appendChild(opt);
+      }
+    }
+
+    function fillRacePickers() {
+      fillPositionOptions($("grid-position"), 1, 24, null);
+      fillPositionOptions($("finish-position"), 0, 24, "0 (DNF)");
+    }
+
+    function syncRaceFields() {
+      fillRacePickers();
+      const show = isRaceUi();
+      $("race-start-fields").classList.toggle("is-hidden", !show);
+      $("finish-position-wrap").classList.toggle("is-hidden", !show);
+    }
+
+    function formatRaceResultLine(session) {
+      const s = session || {};
+      const kind = s.session_type;
+      if (kind !== "r" && kind !== "race") return "";
+      const parts = [];
+      const label = OPPOSITION_LABELS[String(s.opposition || "").trim().toLowerCase()];
+      if (label) parts.push("Opposition: " + label);
+      const grid = String(s.grid_position || "").trim();
+      const finish = String(s.finish_position || "").trim();
+      const finishText = finish === "0" ? "DNF" : (finish ? "P" + finish : "");
+      if (grid && finishText) parts.push("P" + grid + " → " + finishText);
+      else if (grid) parts.push("P" + grid);
+      else if (finishText) parts.push(finishText);
+      return parts.join(" · ");
     }
 
     function loadSessionTypeChoice() {
@@ -626,15 +714,18 @@ _STATUS_HTML = """<!DOCTYPE html>
     function renderCurrent(session) {
       if (!session) {
         currentId = null;
+        runningSessionType = null;
         $("current").textContent = "No session running.";
         $("btn-start").disabled = false;
         $("btn-end").disabled = true;
         setSessionTypeDisabled(false);
+        syncRaceFields();
         renderStint([], null);
         return;
       }
       const prevId = currentId;
       currentId = session.session_id;
+      runningSessionType = session.session_type || null;
       // Current strip B: track · car + type + LIVE; muted stamp · hash4.
       $("current").innerHTML =
         escapeHtml(formatSessionIdentity(session)) +
@@ -655,6 +746,12 @@ _STATUS_HTML = """<!DOCTYPE html>
       if (!$("track").value) $("track").value = session.track || "";
       if (!$("car").value) $("car").value = session.car || "";
       if (!$("notes").value) $("notes").value = session.notes || "";
+      fillRacePickers();
+      if (!$("opposition").value) $("opposition").value = session.opposition || "";
+      if (!$("grid-position").value) {
+        $("grid-position").value = session.grid_position || "";
+      }
+      syncRaceFields();
       if (prevId !== currentId) refreshStint();
     }
 
@@ -689,11 +786,15 @@ _STATUS_HTML = """<!DOCTYPE html>
         const notes = s.notes
           ? "<div class=\\"meta history-notes\\">" + escapeHtml(s.notes) + "</div>"
           : "";
+        const result = formatRaceResultLine(s);
+        const resultHtml = result
+          ? "<div class=\\"meta history-result\\">" + escapeHtml(result) + "</div>"
+          : "";
         const sid = escapeHtml(s.session_id || "");
         return "<li class=\\"tap\\" role=\\"button\\" tabindex=\\"0\\" data-session-id=\\"" +
           sid + "\\"><span class=\\"chev\\" aria-hidden=\\"true\\">›</span><div>" +
           escapeHtml(title) + typeBadge + badge + gtBadge + "</div>" +
-          "<div class=\\"meta\\">" + escapeHtml(meta) + "</div>" + notes + "</li>";
+          "<div class=\\"meta\\">" + escapeHtml(meta) + "</div>" + resultHtml + notes + "</li>";
       }).join("");
     }
 
@@ -765,6 +866,15 @@ _STATUS_HTML = """<!DOCTYPE html>
         (session.status || "—") +
         " · " +
         sessionHash4(session);
+      const result = formatRaceResultLine(session);
+      const resultEl = $("dossier-result");
+      if (result) {
+        resultEl.textContent = result;
+        resultEl.classList.remove("is-hidden");
+      } else {
+        resultEl.textContent = "";
+        resultEl.classList.add("is-hidden");
+      }
       const notes = (session.notes || "").trim();
       const notesEl = $("dossier-notes");
       if (notes) {
@@ -981,6 +1091,9 @@ _STATUS_HTML = """<!DOCTYPE html>
       // Starting guess from recorded stint rows; operator corrects for misses/extras.
       const recorded = document.querySelectorAll("#stint li:not(.empty)").length;
       $("driven-laps").value = String(Math.min(DRIVEN_LAPS_MAX, Math.max(0, recorded)));
+      fillRacePickers();
+      $("finish-position").value = "";
+      syncRaceFields();
       $("end-dialog").classList.remove("is-hidden");
     }
 
@@ -989,9 +1102,13 @@ _STATUS_HTML = """<!DOCTYPE html>
     }
 
     sessionTypeInputs().forEach((el) => {
-      el.addEventListener("change", saveSessionTypeChoice);
+      el.addEventListener("change", () => {
+        saveSessionTypeChoice();
+        syncRaceFields();
+      });
     });
     loadSessionTypeChoice();
+    syncRaceFields();
 
     $("btn-start").addEventListener("click", async () => {
       setMsg("Starting…");
@@ -1005,6 +1122,8 @@ _STATUS_HTML = """<!DOCTYPE html>
             car: $("car").value.trim(),
             notes: $("notes").value.trim(),
             session_type: selectedSessionType(),
+            opposition: selectedSessionType() === "r" ? $("opposition").value : "",
+            grid_position: selectedSessionType() === "r" ? $("grid-position").value : "",
           }),
         });
         const d = await r.json().catch(() => ({}));
@@ -1051,6 +1170,9 @@ _STATUS_HTML = """<!DOCTYPE html>
             track: $("track").value.trim(),
             car: $("car").value.trim(),
             notes: notes,
+            opposition: isRaceUi() ? $("opposition").value : "",
+            grid_position: isRaceUi() ? $("grid-position").value : "",
+            finish_position: isRaceUi() ? $("finish-position").value : "",
           }),
         });
         const d = await r.json().catch(() => ({}));
@@ -1064,6 +1186,9 @@ _STATUS_HTML = """<!DOCTYPE html>
         $("track").value = ended.track || "";
         $("car").value = ended.car || "";
         $("notes").value = "";
+        $("opposition").value = "";
+        $("grid-position").value = "";
+        $("finish-position").value = "";
         renderCurrent(null);
         refreshStint();
         refreshHistory();
