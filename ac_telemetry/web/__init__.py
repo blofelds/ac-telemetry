@@ -1,6 +1,13 @@
 """Phone-friendly LAN UI: sessions, live lap time, capture status, ROI debug."""
 
 from ac_telemetry.runtime_info import short_git_sha
+from ac_telemetry.web.race_result import (
+    RACE_END_HTML,
+    RACE_FIELDS_HTML,
+    RACE_PICKER_HTML,
+    RACE_RESULT_CSS,
+    RACE_RESULT_JS,
+)
 from ac_telemetry.web.session_title import SESSION_TITLE_JS
 from ac_telemetry.web.stint_scroll import STINT_SCROLL_JS
 
@@ -294,6 +301,7 @@ _STATUS_HTML = """<!DOCTYPE html>
       font-size: 0.72rem;
       letter-spacing: 0.02em;
     }
+    /*__RACE_RESULT_CSS__*/
     #dossier-view { display: none; max-width: 420px; }
     body.dossier #home-view { display: none; }
     body.dossier #dossier-view { display: block; }
@@ -429,6 +437,7 @@ _STATUS_HTML = """<!DOCTYPE html>
         Technique
       </label>
     </div>
+    <!--__RACE_FIELDS_HTML__-->
     <div class="actions">
       <button type="button" class="btn-start" id="btn-start">Start session</button>
       <button type="button" class="btn-end" id="btn-end" disabled>End session</button>
@@ -470,6 +479,7 @@ _STATUS_HTML = """<!DOCTYPE html>
       </p>
       <label for="driven-laps">Driven laps</label>
       <select id="driven-laps" aria-label="Driven laps"></select>
+      <!--__RACE_END_HTML__-->
       <div class="actions">
         <button type="button" class="btn-cancel" id="btn-end-cancel">Cancel</button>
         <button type="button" class="btn-end" id="btn-end-confirm">End session</button>
@@ -477,10 +487,13 @@ _STATUS_HTML = """<!DOCTYPE html>
     </div>
   </div>
 
+  <!--__RACE_PICKER_HTML__-->
+
   <div id="dossier-view" aria-live="polite">
     <button type="button" class="btn-back" id="dossier-back">← History</button>
     <div class="dossier-title" id="dossier-title">Session</div>
     <p class="dossier-meta" id="dossier-meta"></p>
+    <p class="dossier-race-result is-hidden" id="dossier-race-result"></p>
     <div class="dossier-notes empty" id="dossier-notes">No notes.</div>
     <div class="grid" style="margin-bottom:0.75rem">
       <div class="stat"><div class="label">Laps</div><div class="value" id="dossier-laps-n">—</div></div>
@@ -631,10 +644,12 @@ _STATUS_HTML = """<!DOCTYPE html>
         $("btn-end").disabled = true;
         setSessionTypeDisabled(false);
         renderStint([], null);
+        onRaceSessionRendered(null, true);
         return;
       }
       const prevId = currentId;
       currentId = session.session_id;
+      onRaceSessionRendered(session, prevId !== currentId);
       // Current strip B: track · car + type + LIVE; muted stamp · hash4.
       $("current").innerHTML =
         escapeHtml(formatSessionIdentity(session)) +
@@ -689,11 +704,12 @@ _STATUS_HTML = """<!DOCTYPE html>
         const notes = s.notes
           ? "<div class=\\"meta history-notes\\">" + escapeHtml(s.notes) + "</div>"
           : "";
+        const raceLine = renderRaceResultHtml(s);
         const sid = escapeHtml(s.session_id || "");
         return "<li class=\\"tap\\" role=\\"button\\" tabindex=\\"0\\" data-session-id=\\"" +
           sid + "\\"><span class=\\"chev\\" aria-hidden=\\"true\\">›</span><div>" +
           escapeHtml(title) + typeBadge + badge + gtBadge + "</div>" +
-          "<div class=\\"meta\\">" + escapeHtml(meta) + "</div>" + notes + "</li>";
+          "<div class=\\"meta\\">" + escapeHtml(meta) + "</div>" + notes + raceLine + "</li>";
       }).join("");
     }
 
@@ -765,6 +781,15 @@ _STATUS_HTML = """<!DOCTYPE html>
         (session.status || "—") +
         " · " +
         sessionHash4(session);
+      const raceLine = formatRaceResultLine(session);
+      const raceEl = $("dossier-race-result");
+      if (raceLine) {
+        raceEl.textContent = raceLine;
+        raceEl.classList.remove("is-hidden");
+      } else {
+        raceEl.textContent = "";
+        raceEl.classList.add("is-hidden");
+      }
       const notes = (session.notes || "").trim();
       const notesEl = $("dossier-notes");
       if (notes) {
@@ -981,6 +1006,7 @@ _STATUS_HTML = """<!DOCTYPE html>
       // Starting guess from recorded stint rows; operator corrects for misses/extras.
       const recorded = document.querySelectorAll("#stint li:not(.empty)").length;
       $("driven-laps").value = String(Math.min(DRIVEN_LAPS_MAX, Math.max(0, recorded)));
+      prepareRaceEndFields();
       $("end-dialog").classList.remove("is-hidden");
     }
 
@@ -992,6 +1018,7 @@ _STATUS_HTML = """<!DOCTYPE html>
       el.addEventListener("change", saveSessionTypeChoice);
     });
     loadSessionTypeChoice();
+    /*__RACE_RESULT_JS__*/
 
     $("btn-start").addEventListener("click", async () => {
       setMsg("Starting…");
@@ -1000,12 +1027,12 @@ _STATUS_HTML = """<!DOCTYPE html>
         const r = await fetch("/api/sessions", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
+          body: JSON.stringify(Object.assign({
             track: $("track").value.trim(),
             car: $("car").value.trim(),
             notes: $("notes").value.trim(),
             session_type: selectedSessionType(),
-          }),
+          }, raceStartPayload())),
         });
         const d = await r.json().catch(() => ({}));
         if (!r.ok) {
@@ -1047,11 +1074,11 @@ _STATUS_HTML = """<!DOCTYPE html>
         const r = await fetch("/api/sessions/" + encodeURIComponent(currentId) + "/end", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
+          body: JSON.stringify(Object.assign({
             track: $("track").value.trim(),
             car: $("car").value.trim(),
             notes: notes,
-          }),
+          }, raceEndPayload())),
         });
         const d = await r.json().catch(() => ({}));
         if (!r.ok) {
@@ -1064,6 +1091,7 @@ _STATUS_HTML = """<!DOCTYPE html>
         $("track").value = ended.track || "";
         $("car").value = ended.car || "";
         $("notes").value = "";
+        resetRaceFields();
         renderCurrent(null);
         refreshStint();
         refreshHistory();
@@ -1088,6 +1116,11 @@ _STATUS_HTML = """<!DOCTYPE html>
 STATUS_HTML = (
     _STATUS_HTML.replace("/*__SESSION_TITLE_JS__*/", SESSION_TITLE_JS)
     .replace("/*__STINT_SCROLL_JS__*/", STINT_SCROLL_JS)
+    .replace("/*__RACE_RESULT_CSS__*/", RACE_RESULT_CSS)
+    .replace("<!--__RACE_FIELDS_HTML__-->", RACE_FIELDS_HTML)
+    .replace("<!--__RACE_END_HTML__-->", RACE_END_HTML)
+    .replace("<!--__RACE_PICKER_HTML__-->", RACE_PICKER_HTML)
+    .replace("/*__RACE_RESULT_JS__*/", RACE_RESULT_JS)
     .replace("__GIT_SHA__", short_git_sha())
 )
 
