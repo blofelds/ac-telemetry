@@ -18,7 +18,13 @@ from ac_telemetry.detect import DetectService
 from ac_telemetry.detect.readers import resolve_templates_dir
 from ac_telemetry.runtime_info import runtime_snapshot
 from ac_telemetry.settings import Settings
-from ac_telemetry.store import LapStore, SessionConflict, SessionNotFound, SessionStore
+from ac_telemetry.store import (
+    LapStore,
+    RaceResultError,
+    SessionConflict,
+    SessionNotFound,
+    SessionStore,
+)
 from ac_telemetry.web import DEBUG_HTML, STATUS_HTML
 from ac_telemetry.web.review import REVIEW_HTML, build_review_payload
 
@@ -31,6 +37,9 @@ class SessionCreate(BaseModel):
     session_type: str = Field(default="", max_length=32)
     # Legacy phone checkbox: true → ``r``, false/omit → ``p`` when session_type blank.
     race: bool = False
+    # Race-only; practice/technique ignore these and store blanks.
+    opposition: str | None = Field(default=None, max_length=8)
+    grid_position: int | str | None = None
 
 
 class SessionUpdate(BaseModel):
@@ -39,6 +48,14 @@ class SessionUpdate(BaseModel):
     track: str | None = Field(default=None, max_length=120)
     car: str | None = Field(default=None, max_length=120)
     notes: str | None = Field(default=None, max_length=2000)
+    opposition: str | None = Field(default=None, max_length=8)
+    grid_position: int | str | None = None
+
+
+class SessionEnd(SessionUpdate):
+    """End-session body: start/update fields plus finishing position."""
+
+    finish_position: int | str | None = None
 
 
 class GlyphSaveRequest(BaseModel):
@@ -578,9 +595,13 @@ def create_app(
                 race=body.race,
                 session_type=body.session_type,
                 stats=capture.stats,
+                opposition=body.opposition,
+                grid_position=body.grid_position,
             )
         except SessionConflict as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except RaceResultError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
         if detect is not None:
             detect.reset_for_session()
         # Optional accuracy tee/log — no-op when accuracy is None / disabled.
@@ -603,33 +624,42 @@ def create_app(
 
     @app.patch("/api/sessions/{session_id}")
     def api_session_update(session_id: str, body: SessionUpdate) -> dict[str, Any]:
-        """Persist track/car/notes edits while a session is still running."""
+        """Persist track/car/notes and race opposition/grid while a session is running."""
         try:
             row = store.update_session(
                 session_id,
                 track=body.track,
                 car=body.car,
                 notes=body.notes,
+                opposition=body.opposition,
+                grid_position=body.grid_position,
             )
         except SessionNotFound as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except RaceResultError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
         return {"session": row}
 
     # Static path before {session_id} so "current" is not treated as an id.
     @app.post("/api/sessions/current/end")
     def api_session_end_current(
-        body: SessionUpdate | None = None,
+        body: SessionEnd | None = None,
     ) -> dict[str, Any]:
-        meta = body or SessionUpdate()
+        meta = body or SessionEnd()
         try:
             row = store.end_current(
                 track=meta.track,
                 car=meta.car,
                 notes=meta.notes,
                 stats=capture.stats,
+                opposition=meta.opposition,
+                grid_position=meta.grid_position,
+                finish_position=meta.finish_position,
             )
         except SessionNotFound as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except RaceResultError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
         _accuracy_on_session_end(row.get("session_id"))
         metrics.SESSIONS_ENDED.inc()
         metrics.SESSIONS_OPEN.set(0)
@@ -638,9 +668,9 @@ def create_app(
     @app.post("/api/sessions/{session_id}/end")
     def api_session_end(
         session_id: str,
-        body: SessionUpdate | None = None,
+        body: SessionEnd | None = None,
     ) -> dict[str, Any]:
-        meta = body or SessionUpdate()
+        meta = body or SessionEnd()
         try:
             row = store.end_session(
                 session_id,
@@ -648,11 +678,16 @@ def create_app(
                 car=meta.car,
                 notes=meta.notes,
                 stats=capture.stats,
+                opposition=meta.opposition,
+                grid_position=meta.grid_position,
+                finish_position=meta.finish_position,
             )
         except SessionNotFound as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except SessionConflict as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except RaceResultError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
         _accuracy_on_session_end(session_id)
         metrics.SESSIONS_ENDED.inc()
         metrics.SESSIONS_OPEN.set(0)
