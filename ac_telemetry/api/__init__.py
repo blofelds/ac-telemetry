@@ -31,6 +31,9 @@ class SessionCreate(BaseModel):
     session_type: str = Field(default="", max_length=32)
     # Legacy phone checkbox: true → ``r``, false/omit → ``p`` when session_type blank.
     race: bool = False
+    # Race-only. Blank is allowed. Finish is recorded on end, not start.
+    opposition: str | int | None = ""
+    grid_position: str | int | None = ""
 
 
 class SessionUpdate(BaseModel):
@@ -39,6 +42,9 @@ class SessionUpdate(BaseModel):
     track: str | None = Field(default=None, max_length=120)
     car: str | None = Field(default=None, max_length=120)
     notes: str | None = Field(default=None, max_length=2000)
+    opposition: str | int | None = None
+    grid_position: str | int | None = None
+    finish_position: str | int | None = None
 
 
 class GlyphSaveRequest(BaseModel):
@@ -577,10 +583,14 @@ def create_app(
                 notes=body.notes,
                 race=body.race,
                 session_type=body.session_type,
+                opposition=body.opposition,
+                grid_position=body.grid_position,
                 stats=capture.stats,
             )
         except SessionConflict as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
         if detect is not None:
             detect.reset_for_session()
         # Optional accuracy tee/log — no-op when accuracy is None / disabled.
@@ -603,16 +613,20 @@ def create_app(
 
     @app.patch("/api/sessions/{session_id}")
     def api_session_update(session_id: str, body: SessionUpdate) -> dict[str, Any]:
-        """Persist track/car/notes edits while a session is still running."""
+        """Persist track/car/notes and race opposition/grid while still running."""
         try:
             row = store.update_session(
                 session_id,
                 track=body.track,
                 car=body.car,
                 notes=body.notes,
+                opposition=body.opposition,
+                grid_position=body.grid_position,
             )
         except SessionNotFound as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
         return {"session": row}
 
     # Static path before {session_id} so "current" is not treated as an id.
@@ -626,10 +640,15 @@ def create_app(
                 track=meta.track,
                 car=meta.car,
                 notes=meta.notes,
+                opposition=meta.opposition,
+                grid_position=meta.grid_position,
+                finish_position=meta.finish_position,
                 stats=capture.stats,
             )
         except SessionNotFound as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
         _accuracy_on_session_end(row.get("session_id"))
         metrics.SESSIONS_ENDED.inc()
         metrics.SESSIONS_OPEN.set(0)
@@ -647,12 +666,17 @@ def create_app(
                 track=meta.track,
                 car=meta.car,
                 notes=meta.notes,
+                opposition=meta.opposition,
+                grid_position=meta.grid_position,
+                finish_position=meta.finish_position,
                 stats=capture.stats,
             )
         except SessionNotFound as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except SessionConflict as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
         _accuracy_on_session_end(session_id)
         metrics.SESSIONS_ENDED.inc()
         metrics.SESSIONS_OPEN.set(0)
