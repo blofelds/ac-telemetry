@@ -153,6 +153,7 @@ REVIEW_OVERVIEW_JS = r"""
                   helpers.renderSessionHash(s) +
                   emptyTag +
                 "</div>" +
+                helpers.renderRaceResult(s) +
                 '<div class="session-item-notes">' +
                   esc(s.notes || "No session notes") +
                 "</div>" +
