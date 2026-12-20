@@ -156,6 +156,7 @@ REVIEW_OVERVIEW_JS = r"""
                 '<div class="session-item-notes">' +
                   esc(s.notes || "No session notes") +
                 "</div>" +
+                helpers.renderRaceResultLine(s) +
               "</div>" +
               '<div class="session-item-metrics">' +
                 '<div class="metric-col">' +
