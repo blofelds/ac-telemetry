@@ -261,6 +261,8 @@ def test_race_api_rejects_out_of_range_values(tmp_path: Path) -> None:
 def test_phone_html_has_opposition_slider_and_steppers() -> None:
     assert ">Opposition</label>" in STATUS_HTML or "for=\"opposition-slider\">Opposition" in STATUS_HTML
     assert 'id="opposition-slider"' in STATUS_HTML
+    assert 'min="-1"' in STATUS_HTML
+    assert 'max="6"' in STATUS_HTML
     assert "Very Easy" in STATUS_HTML
     assert "Very Hard" in STATUS_HTML
     assert "Alien" in STATUS_HTML

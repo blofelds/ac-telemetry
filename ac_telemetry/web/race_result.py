@@ -107,8 +107,8 @@ RACE_FIELDS_HTML = """
       <label for="opposition-slider">Opposition</label>
       <div class="opposition-readout" id="opposition-label">—</div>
       <div class="opposition-row">
-        <input type="range" id="opposition-slider" min="0" max="6" step="1"
-               value="0" aria-valuetext="Not set" />
+        <input type="range" id="opposition-slider" min="-1" max="6" step="1"
+               value="-1" aria-valuetext="Not set" />
         <button type="button" class="btn-race-clear" id="opposition-clear">Clear</button>
       </div>
       <label for="grid-position">Starting grid</label>
@@ -212,6 +212,7 @@ RACE_RESULT_JS = r"""
       const slider = $("opposition-slider");
       const label = $("opposition-label");
       if (!oppositionCode) {
+        slider.value = "-1";
         label.textContent = "—";
         slider.setAttribute("aria-valuetext", "Not set");
         return;
@@ -238,14 +239,12 @@ RACE_RESULT_JS = r"""
 
     function setOppositionFromSlider() {
       const idx = Number($("opposition-slider").value);
-      const row = OPPOSITION_LEVELS[idx];
-      oppositionCode = row ? row[0] : "";
+      oppositionCode = idx < 0 ? "" : ((OPPOSITION_LEVELS[idx] || [])[0] || "");
       paintOpposition();
     }
 
     function clearOpposition() {
       oppositionCode = "";
-      $("opposition-slider").value = "0";
       paintOpposition();
     }
 
@@ -286,7 +285,6 @@ RACE_RESULT_JS = r"""
       oppositionCode = "";
       gridValue = null;
       finishValue = null;
-      $("opposition-slider").value = "0";
       paintOpposition();
       paintGrid();
       paintFinish();
