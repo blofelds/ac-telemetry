@@ -224,11 +224,13 @@ def enrich_session(
         "opposition": str(session_row.get("opposition") or "").strip(),
         "grid_position": str(session_row.get("grid_position") or "").strip(),
         "finish_position": str(session_row.get("finish_position") or "").strip(),
+        "grid_size": str(session_row.get("grid_size") or "").strip(),
         "race_result": format_race_result_line(
             session_type=session_row.get("session_type"),
             opposition=session_row.get("opposition"),
             grid_position=session_row.get("grid_position"),
             finish_position=session_row.get("finish_position"),
+            grid_size=session_row.get("grid_size"),
         ),
         "gt_confirmed": bool(gt_confirmed),
         "laps": laps_out,
