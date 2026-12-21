@@ -28,8 +28,15 @@ GRID_MIN = 1
 GRID_MAX = 24
 FINISH_MIN = 0
 FINISH_MAX = 24
+GRID_SIZE_MIN = 1
+GRID_SIZE_MAX = 30
 
-RACE_RESULT_FIELDS = ("opposition", "grid_position", "finish_position")
+RACE_RESULT_FIELDS = (
+    "opposition",
+    "grid_position",
+    "finish_position",
+    "grid_size",
+)
 
 
 class RaceResultError(ValueError):
@@ -86,17 +93,47 @@ def _normalize_int_in_range(
     return str(number)
 
 
-def normalize_grid_position(value: Any) -> str:
-    """Return grid ``1``–``24`` as a string, or ``\"\"`` when blank."""
+def normalize_grid_size(value: Any) -> str:
+    """Return grid size ``1``–``30`` as a string, or ``\"\"`` when blank."""
     return _normalize_int_in_range(
-        value, field="grid_position", minimum=GRID_MIN, maximum=GRID_MAX
+        value, field="grid_size", minimum=GRID_SIZE_MIN, maximum=GRID_SIZE_MAX
     )
 
 
-def normalize_finish_position(value: Any) -> str:
-    """Return finish ``0``–``24`` as a string (0 = DNF), or ``\"\"`` when blank."""
+def position_cap(grid_size: Any) -> int:
+    """Highest legal grid/finish place. Size wins when set; else the default 24."""
+    size = str(grid_size or "").strip()
+    if size.isdigit():
+        number = int(size)
+        if GRID_SIZE_MIN <= number <= GRID_SIZE_MAX:
+            return number
+    return GRID_MAX
+
+
+def normalize_grid_position(value: Any, *, grid_size: Any = "") -> str:
+    """Return starting grid as a string, or ``\"\"`` when blank.
+
+    Without a grid size the cap is 24. With a size, the cap is that size
+    (up to 30).
+    """
     return _normalize_int_in_range(
-        value, field="finish_position", minimum=FINISH_MIN, maximum=FINISH_MAX
+        value,
+        field="grid_position",
+        minimum=GRID_MIN,
+        maximum=position_cap(grid_size),
+    )
+
+
+def normalize_finish_position(value: Any, *, grid_size: Any = "") -> str:
+    """Return finish as a string (0 = DNF), or ``\"\"`` when blank.
+
+    ``0`` is always allowed. Other places share the same cap as starting grid.
+    """
+    return _normalize_int_in_range(
+        value,
+        field="finish_position",
+        minimum=FINISH_MIN,
+        maximum=position_cap(grid_size),
     )
 
 
@@ -108,12 +145,30 @@ def blank_race_result() -> dict[str, str]:
     return {field: "" for field in RACE_RESULT_FIELDS}
 
 
+def _assert_positions_fit_size(row: dict[str, Any]) -> None:
+    size = str(row.get("grid_size") or "").strip()
+    if not size:
+        return
+    cap = position_cap(size)
+    grid = str(row.get("grid_position") or "").strip()
+    if grid and int(grid) > cap:
+        raise RaceResultError(
+            f"grid_position must be between {GRID_MIN} and {cap} (got {grid})"
+        )
+    finish = str(row.get("finish_position") or "").strip()
+    if finish and finish != "0" and int(finish) > cap:
+        raise RaceResultError(
+            f"finish_position must be between {FINISH_MIN} and {cap} (got {finish})"
+        )
+
+
 def apply_race_result(
     row: dict[str, Any],
     *,
     opposition: Any = None,
     grid_position: Any = None,
     finish_position: Any = None,
+    grid_size: Any = None,
     allow_finish: bool = False,
 ) -> None:
     """Write race fields onto ``row``. Non-races always store blanks.
@@ -126,13 +181,21 @@ def apply_race_result(
         return
     if opposition is not None:
         row["opposition"] = normalize_opposition(opposition)
+    if grid_size is not None:
+        row["grid_size"] = normalize_grid_size(grid_size)
+    size = row.get("grid_size") or ""
     if grid_position is not None:
-        row["grid_position"] = normalize_grid_position(grid_position)
+        row["grid_position"] = normalize_grid_position(
+            grid_position, grid_size=size
+        )
     if allow_finish and finish_position is not None:
-        row["finish_position"] = normalize_finish_position(finish_position)
+        row["finish_position"] = normalize_finish_position(
+            finish_position, grid_size=size
+        )
     elif not allow_finish:
         # Start/update must not record a finish; keep whatever is already there.
         row["finish_position"] = str(row.get("finish_position") or "")
+    _assert_positions_fit_size(row)
 
 
 def format_race_result_line(
@@ -141,8 +204,9 @@ def format_race_result_line(
     opposition: Any = "",
     grid_position: Any = "",
     finish_position: Any = "",
+    grid_size: Any = "",
 ) -> str:
-    """Short history line, e.g. ``Opposition: Hard · P4 → P2``. Blank parts omitted."""
+    """Short history line, e.g. ``Opposition: Hard · P4/20 → P2``. Blank parts omitted."""
     if not is_race_session(session_type):
         return ""
     parts: list[str] = []
@@ -153,14 +217,20 @@ def format_race_result_line(
 
     grid = str(grid_position or "").strip()
     finish = str(finish_position or "").strip()
-    grid_ok = grid.isdigit() and GRID_MIN <= int(grid) <= GRID_MAX
-    finish_ok = finish.isdigit() and FINISH_MIN <= int(finish) <= FINISH_MAX
+    size = str(grid_size or "").strip()
+    cap = position_cap(size)
+    size_ok = size.isdigit() and GRID_SIZE_MIN <= int(size) <= GRID_SIZE_MAX
+    grid_ok = grid.isdigit() and GRID_MIN <= int(grid) <= cap
+    finish_ok = finish.isdigit() and (
+        int(finish) == 0 or (FINISH_MIN < int(finish) <= cap)
+    )
+    grid_txt = ("P" + grid + ("/" + size if size_ok else "")) if grid_ok else ""
 
     if grid_ok and finish_ok:
         finish_txt = "DNF" if int(finish) == 0 else "P" + finish
-        parts.append("P" + grid + " → " + finish_txt)
+        parts.append(grid_txt + " → " + finish_txt)
     elif grid_ok:
-        parts.append("P" + grid)
+        parts.append(grid_txt)
     elif finish_ok:
         parts.append("DNF" if int(finish) == 0 else "P" + finish)
     return " · ".join(parts)

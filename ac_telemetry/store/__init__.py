@@ -71,6 +71,7 @@ SESSION_FIELDS = [
     "opposition",
     "grid_position",
     "finish_position",
+    "grid_size",
 ]
 
 
@@ -183,6 +184,7 @@ class SessionStore:
         stats: CaptureStats | None = None,
         opposition: Any = None,
         grid_position: Any = None,
+        grid_size: Any = None,
     ) -> dict:
         """Create a running session from phone/API metadata."""
         self.ensure()
@@ -206,6 +208,7 @@ class SessionStore:
                 row,
                 opposition="" if opposition is None else opposition,
                 grid_position="" if grid_position is None else grid_position,
+                grid_size="" if grid_size is None else grid_size,
                 allow_finish=False,
             )
             if stats is not None:
@@ -229,6 +232,7 @@ class SessionStore:
         notes: str | None = None,
         opposition: Any = None,
         grid_position: Any = None,
+        grid_size: Any = None,
     ) -> dict:
         """Update metadata on a running session and append a CSV row (last wins).
 
@@ -242,6 +246,7 @@ class SessionStore:
             and notes is None
             and opposition is None
             and grid_position is None
+            and grid_size is None
         ):
             row = self.get_session(session_id)
             if row is None:
@@ -258,6 +263,7 @@ class SessionStore:
                 updated,
                 opposition=opposition,
                 grid_position=grid_position,
+                grid_size=grid_size,
                 allow_finish=False,
             )
             row.clear()
@@ -282,6 +288,7 @@ class SessionStore:
         opposition: Any = None,
         grid_position: Any = None,
         finish_position: Any = None,
+        grid_size: Any = None,
     ) -> dict:
         """Mark a session stopped and append the final CSV row.
 
@@ -309,6 +316,7 @@ class SessionStore:
                 opposition=opposition,
                 grid_position=grid_position,
                 finish_position=finish_position,
+                grid_size=grid_size,
                 allow_finish=True,
             )
             updated["ended_at"] = _utc_now_iso()
@@ -333,6 +341,7 @@ class SessionStore:
         opposition: Any = None,
         grid_position: Any = None,
         finish_position: Any = None,
+        grid_size: Any = None,
     ) -> dict:
         current = self.current_session()
         if current is None:
@@ -346,6 +355,7 @@ class SessionStore:
             opposition=opposition,
             grid_position=grid_position,
             finish_position=finish_position,
+            grid_size=grid_size,
         )
 
     @staticmethod
