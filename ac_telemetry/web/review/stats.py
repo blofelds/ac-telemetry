@@ -162,11 +162,13 @@ def enrich_session(
     status = str(session_row.get("status") or "").strip()
     effective_type, is_legacy_blank = resolve_session_type(session_row)
     opposition = str(session_row.get("opposition") or "").strip()
+    grid_size = str(session_row.get("grid_size") or "").strip()
     grid_position = str(session_row.get("grid_position") or "").strip()
     finish_position = str(session_row.get("finish_position") or "").strip()
     race_result = format_race_result_line(
         effective_type,
         opposition=opposition,
+        grid_size=grid_size,
         grid_position=grid_position,
         finish_position=finish_position,
     )
@@ -228,6 +230,7 @@ def enrich_session(
         "notes": notes,
         "status": status,
         "opposition": opposition,
+        "grid_size": grid_size,
         "grid_position": grid_position,
         "finish_position": finish_position,
         "race_result": race_result,
