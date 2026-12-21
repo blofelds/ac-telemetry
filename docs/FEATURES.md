@@ -27,7 +27,7 @@ Honest inventory of what ships now versus what is planned.
 ### Manual sessions (CSV)
 
 - Create/end a session from the LAN UI or REST API with **track**, **car**, **notes**.
-- Race sessions may also record **Opposition**, **starting grid**, and **finishing position** (`0` = DNF). Practice and Technique store those columns blank.
+- Race sessions may also record **Opposition**, **grid size**, **starting grid**, and **finishing position** (`0` = DNF). Practice and Technique store those columns blank.
 - Persist to `sessions.csv` (append-only; last write per id wins).
 - One open session at a time (409 on double-start).
 
