@@ -17,11 +17,14 @@ def test_pace_progression_view_registered_with_axes_legend_and_detail() -> None:
         "Lap Time (m:ss)",
         "Session Date & Type (P / R)",
         "Sessions in Progression",
-        "Session Detail",
         "IQR Spread",
         "selectInspectedSession",
+        'class="detail-stats"',
+        'class="lap-list"',
     ):
         assert marker in REVIEW_PROGRESSION_JS
+    assert "Session Detail" not in REVIEW_PROGRESSION_JS
+    assert 'class="session-detail-notes"' not in REVIEW_PROGRESSION_JS
     assert "tire" not in REVIEW_PROGRESSION_JS.lower()
 
 
