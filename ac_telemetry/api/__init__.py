@@ -40,6 +40,7 @@ class SessionCreate(BaseModel):
     # Race-only; practice/technique ignore these and store blanks.
     opposition: str | None = Field(default=None, max_length=32)
     grid_position: int | str | None = None
+    grid_size: int | str | None = None
 
 
 class SessionUpdate(BaseModel):
@@ -50,6 +51,7 @@ class SessionUpdate(BaseModel):
     notes: str | None = Field(default=None, max_length=2000)
     opposition: str | None = Field(default=None, max_length=32)
     grid_position: int | str | None = None
+    grid_size: int | str | None = None
 
 
 class SessionEnd(SessionUpdate):
@@ -597,6 +599,7 @@ def create_app(
                 stats=capture.stats,
                 opposition=body.opposition,
                 grid_position=body.grid_position,
+                grid_size=body.grid_size,
             )
         except SessionConflict as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
@@ -633,6 +636,7 @@ def create_app(
                 notes=body.notes,
                 opposition=body.opposition,
                 grid_position=body.grid_position,
+                grid_size=body.grid_size,
             )
         except SessionNotFound as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -655,6 +659,7 @@ def create_app(
                 opposition=meta.opposition,
                 grid_position=meta.grid_position,
                 finish_position=meta.finish_position,
+                grid_size=meta.grid_size,
             )
         except SessionNotFound as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -681,6 +686,7 @@ def create_app(
                 opposition=meta.opposition,
                 grid_position=meta.grid_position,
                 finish_position=meta.finish_position,
+                grid_size=meta.grid_size,
             )
         except SessionNotFound as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
