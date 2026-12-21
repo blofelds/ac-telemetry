@@ -30,17 +30,6 @@ REVIEW_PROGRESSION_JS = r"""
     const iqrText = inspected.iqr_ms != null ? (inspected.iqr_ms / 1000).toFixed(3) + "s" : "--";
     const lapsHtml = renderSessionLapsHtml(inspected, state, helpers);
     return (
-      '<div class="sec-head" style="margin-bottom:6px">' +
-        '<div class="sec-title" style="font-size:13.5px">Session Detail · ' + esc(inspected.date_label) + "</div>" +
-        '<div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">' +
-          helpers.renderTypePill(inspected.effective_type, inspected.is_legacy_blank_type) +
-          (inspected.gt_confirmed ? helpers.renderGtBadge() : "") +
-          helpers.renderSessionHash(inspected) +
-        "</div>" +
-      "</div>" +
-      '<div class="session-detail-notes">' +
-        '<span class="muted">Notes: </span>' + esc(inspected.notes || "No session notes.") +
-      "</div>" +
       '<div class="detail-stats">' +
         '<div class="detail-stat"><div class="k">Best</div><div class="v best">' + esc(inspected.best_time) + "</div></div>" +
         '<div class="detail-stat"><div class="k">Median</div><div class="v">' + esc(inspected.median_time) + "</div></div>" +

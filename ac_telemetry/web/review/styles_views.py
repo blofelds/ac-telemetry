@@ -184,17 +184,6 @@ REVIEW_VIEWS_CSS = """
       overflow-wrap: anywhere;
       white-space: pre-line;
     }
-    .session-detail-notes {
-      font-size: 12px;
-      background: var(--surface-muted);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 7px 9px;
-      margin-bottom: 10px;
-      min-width: 0;
-      overflow-wrap: anywhere;
-      white-space: pre-line;
-    }
     .hover-strip .hover-note {
       min-width: 0;
       max-width: 100%;
