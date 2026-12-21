@@ -33,6 +33,7 @@ class SessionCreate(BaseModel):
     race: bool = False
     # Race-only. Blank is allowed. Finish is recorded on end, not start.
     opposition: str | int | None = ""
+    grid_size: str | int | None = ""
     grid_position: str | int | None = ""
 
 
@@ -43,6 +44,7 @@ class SessionUpdate(BaseModel):
     car: str | None = Field(default=None, max_length=120)
     notes: str | None = Field(default=None, max_length=2000)
     opposition: str | int | None = None
+    grid_size: str | int | None = None
     grid_position: str | int | None = None
     finish_position: str | int | None = None
 
@@ -584,6 +586,7 @@ def create_app(
                 race=body.race,
                 session_type=body.session_type,
                 opposition=body.opposition,
+                grid_size=body.grid_size,
                 grid_position=body.grid_position,
                 stats=capture.stats,
             )
@@ -621,6 +624,7 @@ def create_app(
                 car=body.car,
                 notes=body.notes,
                 opposition=body.opposition,
+                grid_size=body.grid_size,
                 grid_position=body.grid_position,
             )
         except SessionNotFound as exc:
@@ -641,6 +645,7 @@ def create_app(
                 car=meta.car,
                 notes=meta.notes,
                 opposition=meta.opposition,
+                grid_size=meta.grid_size,
                 grid_position=meta.grid_position,
                 finish_position=meta.finish_position,
                 stats=capture.stats,
@@ -667,6 +672,7 @@ def create_app(
                 car=meta.car,
                 notes=meta.notes,
                 opposition=meta.opposition,
+                grid_size=meta.grid_size,
                 grid_position=meta.grid_position,
                 finish_position=meta.finish_position,
                 stats=capture.stats,
