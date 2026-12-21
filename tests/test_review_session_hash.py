@@ -32,7 +32,7 @@ def test_review_session_hash_style_is_quiet_secondary_text() -> None:
     assert ".session-hash {" in REVIEW_HTML
 
 
-def test_progression_sessions_list_and_detail_render_session_hash_after_badges() -> None:
+def test_progression_sessions_list_renders_session_hash_after_badges() -> None:
     list_start = REVIEW_PROGRESSION_JS.index("const sessionListHtml = comboSessions")
     list_end = REVIEW_PROGRESSION_JS.index(".join(\"\");", list_start)
     list_block = REVIEW_PROGRESSION_JS[list_start:list_end]
@@ -43,15 +43,14 @@ def test_progression_sessions_list_and_detail_render_session_hash_after_badges()
         "helpers.renderGtBadge"
     ) < list_block.index("helpers.renderSessionHash(s)")
 
-    detail_start = REVIEW_PROGRESSION_JS.index("Session Detail · ")
-    detail_end = REVIEW_PROGRESSION_JS.index("Notes: ", detail_start)
+    # Pop-under identity lives on the session row; the detail panel does not repeat it.
+    detail_start = REVIEW_PROGRESSION_JS.index("function renderSessionDetailHtml")
+    detail_end = REVIEW_PROGRESSION_JS.index("function renderProgressionView")
     detail_block = REVIEW_PROGRESSION_JS[detail_start:detail_end]
-    assert "helpers.renderTypePill(inspected.effective_type" in detail_block
-    assert "(inspected.gt_confirmed ? helpers.renderGtBadge() : \"\")" in detail_block
-    assert "helpers.renderSessionHash(inspected)" in detail_block
-    assert detail_block.index("renderTypePill") < detail_block.index(
-        "renderGtBadge"
-    ) < detail_block.index("renderSessionHash(inspected)")
+    assert "Session Detail" not in detail_block
+    assert "renderTypePill" not in detail_block
+    assert "renderGtBadge" not in detail_block
+    assert "renderSessionHash" not in detail_block
 
 
 def test_overview_recent_session_buttons_render_session_hash_after_badges() -> None:

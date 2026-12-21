@@ -48,12 +48,8 @@ def test_review_list_rows_escape_notes_and_show_all_lines() -> None:
     assert "white-space: pre-line" in notes
 
 
-def test_review_detail_and_hover_notes_preserve_newlines_escaped() -> None:
-    """Full note surfaces use pre-line CSS and keep HTML escaping (never raw insert)."""
-    detail = _css_block(".session-detail-notes {")
-    assert "white-space: pre-line" in detail
-    assert "overflow-wrap: anywhere" in detail
-
+def test_review_hover_and_stint_notes_preserve_newlines_escaped() -> None:
+    """Hover and stint note surfaces keep pre-line CSS and HTML escaping."""
     hover = _css_block(".hover-strip .hover-note {")
     assert "white-space: pre-line" in hover
     assert "overflow-wrap: anywhere" in hover
@@ -62,9 +58,13 @@ def test_review_detail_and_hover_notes_preserve_newlines_escaped() -> None:
     assert "white-space: pre-line" in stint
     assert "overflow-wrap: anywhere" in stint
 
-    assert 'class="session-detail-notes"' in REVIEW_PROGRESSION_JS
-    assert 'esc(inspected.notes || "No session notes.")' in REVIEW_PROGRESSION_JS
-    # Label + escaped body — no unescaped notes interpolation.
+    # Pop-under notes live on the session row; the detail panel does not repeat them.
+    assert ".session-detail-notes {" not in REVIEW_VIEWS_CSS
+    assert 'class="session-detail-notes"' not in REVIEW_PROGRESSION_JS
+    assert "No session notes." not in REVIEW_PROGRESSION_JS
+    assert 'class="session-item-notes"' in REVIEW_PROGRESSION_JS
+    assert 'esc(s.notes || "No session notes")' in REVIEW_PROGRESSION_JS
+    # Escaped body only — no unescaped notes interpolation.
     assert "+ inspected.notes" not in REVIEW_PROGRESSION_JS
     assert "+ s.notes" not in REVIEW_PROGRESSION_JS
 
