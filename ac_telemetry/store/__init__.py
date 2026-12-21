@@ -43,6 +43,7 @@ __all__ = [
     "format_race_result_line",
     "normalize_finish_position",
     "normalize_grid_position",
+    "normalize_grid_size",
     "normalize_opposition",
     "normalize_session_type",
     "race_result_fields",
@@ -57,6 +58,7 @@ SESSION_FIELDS = [
     "notes",
     "session_type",
     "opposition",
+    "grid_size",
     "grid_position",
     "finish_position",
     "backend",
@@ -86,6 +88,8 @@ OPPOSITION_CODES = tuple(code for code, _label in OPPOSITION_LEVELS)
 OPPOSITION_LABELS = dict(OPPOSITION_LEVELS)
 GRID_POSITION_MIN = 1
 GRID_POSITION_MAX = 24
+GRID_SIZE_MIN = 1
+GRID_SIZE_MAX = 30
 FINISH_POSITION_MIN = 0
 FINISH_POSITION_MAX = 24
 
@@ -146,6 +150,16 @@ def _normalize_bounded_int(
     return str(number)
 
 
+def normalize_grid_size(value: Any) -> str:
+    """Return grid size ``1``–``30``, or ``""`` when blank."""
+    return _normalize_bounded_int(
+        value,
+        field="grid_size",
+        minimum=GRID_SIZE_MIN,
+        maximum=GRID_SIZE_MAX,
+    )
+
+
 def normalize_grid_position(value: Any) -> str:
     """Return starting grid ``1``–``24``, or ``""`` when blank."""
     return _normalize_bounded_int(
@@ -154,6 +168,25 @@ def normalize_grid_position(value: Any) -> str:
         minimum=GRID_POSITION_MIN,
         maximum=GRID_POSITION_MAX,
     )
+
+
+def assert_positions_fit_grid_size(
+    grid_size: Any,
+    *,
+    grid_position: Any = "",
+    finish_position: Any = "",
+) -> None:
+    """When grid size is set, starting grid and a non-DNF finish cannot exceed it."""
+    size = normalize_grid_size(grid_size)
+    if not size:
+        return
+    limit = int(size)
+    grid = str(grid_position or "").strip()
+    if grid and int(grid) > limit:
+        raise ValueError("grid_position cannot exceed grid_size")
+    finish = str(finish_position or "").strip()
+    if finish and finish != "0" and int(finish) > limit:
+        raise ValueError("finish_position cannot exceed grid_size")
 
 
 def normalize_finish_position(value: Any) -> str:
@@ -170,17 +203,28 @@ def race_result_fields(
     session_type: str,
     *,
     opposition: Any = "",
+    grid_size: Any = "",
     grid_position: Any = "",
     finish_position: Any = "",
 ) -> dict[str, str]:
     """Validate race-result values, then blank them unless the session is a race."""
     opp = normalize_opposition(opposition)
+    size = normalize_grid_size(grid_size)
     grid = normalize_grid_position(grid_position)
     finish = normalize_finish_position(finish_position)
+    assert_positions_fit_grid_size(
+        size, grid_position=grid, finish_position=finish
+    )
     if session_type != SESSION_TYPE_RACE:
-        return {"opposition": "", "grid_position": "", "finish_position": ""}
+        return {
+            "opposition": "",
+            "grid_size": "",
+            "grid_position": "",
+            "finish_position": "",
+        }
     return {
         "opposition": opp,
+        "grid_size": size,
         "grid_position": grid,
         "finish_position": finish,
     }
@@ -190,13 +234,15 @@ def format_race_result_line(
     session_type: Any,
     *,
     opposition: Any = "",
+    grid_size: Any = "",
     grid_position: Any = "",
     finish_position: Any = "",
 ) -> str:
-    """Short display line such as ``Opposition: Hard · P4 → P2``.
+    """Short display line such as ``Opposition: Hard · P4/20 → P2``.
 
-    Blank parts are omitted. Finish ``0`` is shown as DNF. Non-race sessions
-    return an empty string.
+    Blank parts are omitted. Grid size is shown with the starting grid as
+    ``P4/20``. Finish ``0`` is shown as DNF. Non-race sessions return an
+    empty string.
     """
     if str(session_type or "").strip().lower() not in (SESSION_TYPE_RACE, "race"):
         return ""
@@ -206,12 +252,14 @@ def format_race_result_line(
     if label:
         parts.append(f"Opposition: {label}")
     grid = str(grid_position or "").strip()
+    size = str(grid_size or "").strip()
+    grid_text = f"P{grid}/{size}" if grid and size else (f"P{grid}" if grid else "")
     finish = str(finish_position or "").strip()
     finish_text = "DNF" if finish == "0" else (f"P{finish}" if finish else "")
-    if grid and finish_text:
-        parts.append(f"P{grid} → {finish_text}")
-    elif grid:
-        parts.append(f"P{grid}")
+    if grid_text and finish_text:
+        parts.append(f"{grid_text} → {finish_text}")
+    elif grid_text:
+        parts.append(grid_text)
     elif finish_text:
         parts.append(finish_text)
     return " · ".join(parts)
@@ -320,6 +368,7 @@ class SessionStore:
         race: bool | None = None,
         session_type: str = "",
         opposition: Any = "",
+        grid_size: Any = "",
         grid_position: Any = "",
         stats: CaptureStats | None = None,
     ) -> dict:
@@ -333,10 +382,11 @@ class SessionStore:
                 )
             session_id = uuid.uuid4().hex[:12]
             kind = normalize_session_type(session_type, race=race)
-            # Finish is unknown at start; only opposition and grid are stored.
+            # Finish is unknown at start; opposition, grid size, and grid are stored.
             race_meta = race_result_fields(
                 kind,
                 opposition=opposition,
+                grid_size=grid_size,
                 grid_position=grid_position,
                 finish_position="",
             )
@@ -348,6 +398,7 @@ class SessionStore:
                 notes=(notes or "").strip(),
                 session_type=kind,
                 opposition=race_meta["opposition"],
+                grid_size=race_meta["grid_size"],
                 grid_position=race_meta["grid_position"],
                 finish_position="",
                 status="running",
@@ -372,18 +423,21 @@ class SessionStore:
         car: str | None = None,
         notes: str | None = None,
         opposition: Any = None,
+        grid_size: Any = None,
         grid_position: Any = None,
     ) -> dict:
         """Update metadata on a running session and append a CSV row (last wins).
 
-        Track / car / notes / opposition / grid may change. Finish is stored
-        only on end. Omitted kwargs (``None``) leave the existing value alone.
+        Track / car / notes / opposition / grid size / grid may change. Finish
+        is stored only on end. Omitted kwargs (``None``) leave the existing
+        value alone.
         """
         if (
             track is None
             and car is None
             and notes is None
             and opposition is None
+            and grid_size is None
             and grid_position is None
         ):
             row = self.get_session(session_id)
@@ -398,6 +452,14 @@ class SessionStore:
             # Validate before mutating so a 422 cannot leave a half-updated row.
             self._validate_race_inputs(
                 opposition=opposition,
+                grid_size=grid_size,
+                grid_position=grid_position,
+                finish_position=None,
+                allow_finish=False,
+            )
+            self._assert_row_fits_grid_size(
+                row,
+                grid_size=grid_size,
                 grid_position=grid_position,
                 finish_position=None,
                 allow_finish=False,
@@ -406,6 +468,7 @@ class SessionStore:
             self._apply_race_metadata(
                 row,
                 opposition=opposition,
+                grid_size=grid_size,
                 grid_position=grid_position,
                 finish_position=None,
                 allow_finish=False,
@@ -427,6 +490,7 @@ class SessionStore:
         car: str | None = None,
         notes: str | None = None,
         opposition: Any = None,
+        grid_size: Any = None,
         grid_position: Any = None,
         finish_position: Any = None,
         stats: CaptureStats | None = None,
@@ -452,6 +516,14 @@ class SessionStore:
             # Validate before pop so a bad finish/grid cannot drop the live session.
             self._validate_race_inputs(
                 opposition=opposition,
+                grid_size=grid_size,
+                grid_position=grid_position,
+                finish_position=finish_position,
+                allow_finish=True,
+            )
+            self._assert_row_fits_grid_size(
+                row,
+                grid_size=grid_size,
                 grid_position=grid_position,
                 finish_position=finish_position,
                 allow_finish=True,
@@ -462,6 +534,7 @@ class SessionStore:
             self._apply_race_metadata(
                 row,
                 opposition=opposition,
+                grid_size=grid_size,
                 grid_position=grid_position,
                 finish_position=finish_position,
                 allow_finish=True,
@@ -481,6 +554,7 @@ class SessionStore:
         car: str | None = None,
         notes: str | None = None,
         opposition: Any = None,
+        grid_size: Any = None,
         grid_position: Any = None,
         finish_position: Any = None,
         stats: CaptureStats | None = None,
@@ -494,6 +568,7 @@ class SessionStore:
             car=car,
             notes=notes,
             opposition=opposition,
+            grid_size=grid_size,
             grid_position=grid_position,
             finish_position=finish_position,
             stats=stats,
@@ -518,22 +593,59 @@ class SessionStore:
     def _validate_race_inputs(
         *,
         opposition: Any,
+        grid_size: Any,
         grid_position: Any,
         finish_position: Any,
         allow_finish: bool,
     ) -> None:
         if opposition is not None:
             normalize_opposition(opposition)
+        if grid_size is not None:
+            normalize_grid_size(grid_size)
         if grid_position is not None:
             normalize_grid_position(grid_position)
         if allow_finish and finish_position is not None:
             normalize_finish_position(finish_position)
 
     @staticmethod
+    def _assert_row_fits_grid_size(
+        row: dict,
+        *,
+        grid_size: Any,
+        grid_position: Any,
+        finish_position: Any,
+        allow_finish: bool,
+    ) -> None:
+        if str(row.get("session_type") or "") != SESSION_TYPE_RACE:
+            return
+        size = (
+            normalize_grid_size(grid_size)
+            if grid_size is not None
+            else str(row.get("grid_size") or "")
+        )
+        grid = (
+            normalize_grid_position(grid_position)
+            if grid_position is not None
+            else str(row.get("grid_position") or "")
+        )
+        if allow_finish:
+            finish = (
+                normalize_finish_position(finish_position)
+                if finish_position is not None
+                else str(row.get("finish_position") or "")
+            )
+        else:
+            finish = ""
+        assert_positions_fit_grid_size(
+            size, grid_position=grid, finish_position=finish
+        )
+
+    @staticmethod
     def _apply_race_metadata(
         row: dict,
         *,
         opposition: Any,
+        grid_size: Any,
         grid_position: Any,
         finish_position: Any,
         allow_finish: bool,
@@ -541,11 +653,14 @@ class SessionStore:
         kind = str(row.get("session_type") or "")
         if kind != SESSION_TYPE_RACE:
             row["opposition"] = ""
+            row["grid_size"] = ""
             row["grid_position"] = ""
             row["finish_position"] = ""
             # Still reject out-of-range values so bad clients fail loudly.
             if opposition is not None:
                 normalize_opposition(opposition)
+            if grid_size is not None:
+                normalize_grid_size(grid_size)
             if grid_position is not None:
                 normalize_grid_position(grid_position)
             if allow_finish and finish_position is not None:
@@ -553,6 +668,8 @@ class SessionStore:
             return
         if opposition is not None:
             row["opposition"] = normalize_opposition(opposition)
+        if grid_size is not None:
+            row["grid_size"] = normalize_grid_size(grid_size)
         if grid_position is not None:
             row["grid_position"] = normalize_grid_position(grid_position)
         if allow_finish and finish_position is not None:
