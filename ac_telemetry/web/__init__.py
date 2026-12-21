@@ -450,6 +450,8 @@ _STATUS_HTML = """<!DOCTYPE html>
         <option value="a">Alien</option>
         <option value="hu">Human</option>
       </select>
+      <label for="grid-size">Grid size</label>
+      <select id="grid-size" aria-label="Grid size"></select>
       <label for="grid-position">Starting grid</label>
       <select id="grid-position" aria-label="Starting grid"></select>
     </div>
@@ -592,8 +594,11 @@ _STATUS_HTML = """<!DOCTYPE html>
       return selectedSessionType() === "r";
     }
 
-    function fillPositionOptions(sel, from, to, zeroLabel) {
-      if (!sel || sel.options.length) return;
+    function fillPositionOptions(sel, from, to, zeroLabel, force) {
+      if (!sel) return;
+      if (sel.options.length && !force) return;
+      const previous = sel.value;
+      sel.innerHTML = "";
       const blank = document.createElement("option");
       blank.value = "";
       blank.textContent = "—";
@@ -604,11 +609,21 @@ _STATUS_HTML = """<!DOCTYPE html>
         opt.textContent = (i === 0 && zeroLabel) ? zeroLabel : String(i);
         sel.appendChild(opt);
       }
+      const keep = Array.from(sel.options).some((opt) => opt.value === previous);
+      sel.value = keep ? previous : "";
+    }
+
+    function positionCap() {
+      const size = parseInt($("grid-size").value, 10);
+      if (size >= 1 && size <= 30) return Math.min(24, size);
+      return 24;
     }
 
     function fillRacePickers() {
-      fillPositionOptions($("grid-position"), 1, 24, null);
-      fillPositionOptions($("finish-position"), 0, 24, "0 (DNF)");
+      fillPositionOptions($("grid-size"), 1, 30, null, false);
+      const cap = positionCap();
+      fillPositionOptions($("grid-position"), 1, cap, null, true);
+      fillPositionOptions($("finish-position"), 0, cap, "0 (DNF)", true);
     }
 
     function syncRaceFields() {
@@ -626,10 +641,12 @@ _STATUS_HTML = """<!DOCTYPE html>
       const label = OPPOSITION_LABELS[String(s.opposition || "").trim().toLowerCase()];
       if (label) parts.push("Opposition: " + label);
       const grid = String(s.grid_position || "").trim();
+      const size = String(s.grid_size || "").trim();
+      const gridText = grid && size ? "P" + grid + "/" + size : (grid ? "P" + grid : "");
       const finish = String(s.finish_position || "").trim();
       const finishText = finish === "0" ? "DNF" : (finish ? "P" + finish : "");
-      if (grid && finishText) parts.push("P" + grid + " → " + finishText);
-      else if (grid) parts.push("P" + grid);
+      if (gridText && finishText) parts.push(gridText + " → " + finishText);
+      else if (gridText) parts.push(gridText);
       else if (finishText) parts.push(finishText);
       return parts.join(" · ");
     }
@@ -748,6 +765,8 @@ _STATUS_HTML = """<!DOCTYPE html>
       if (!$("notes").value) $("notes").value = session.notes || "";
       fillRacePickers();
       if (!$("opposition").value) $("opposition").value = session.opposition || "";
+      if (!$("grid-size").value) $("grid-size").value = session.grid_size || "";
+      fillRacePickers();
       if (!$("grid-position").value) {
         $("grid-position").value = session.grid_position || "";
       }
@@ -1108,6 +1127,7 @@ _STATUS_HTML = """<!DOCTYPE html>
       });
     });
     loadSessionTypeChoice();
+    $("grid-size").addEventListener("change", fillRacePickers);
     syncRaceFields();
 
     $("btn-start").addEventListener("click", async () => {
@@ -1123,6 +1143,7 @@ _STATUS_HTML = """<!DOCTYPE html>
             notes: $("notes").value.trim(),
             session_type: selectedSessionType(),
             opposition: selectedSessionType() === "r" ? $("opposition").value : "",
+            grid_size: selectedSessionType() === "r" ? $("grid-size").value : "",
             grid_position: selectedSessionType() === "r" ? $("grid-position").value : "",
           }),
         });
@@ -1171,6 +1192,7 @@ _STATUS_HTML = """<!DOCTYPE html>
             car: $("car").value.trim(),
             notes: notes,
             opposition: isRaceUi() ? $("opposition").value : "",
+            grid_size: isRaceUi() ? $("grid-size").value : "",
             grid_position: isRaceUi() ? $("grid-position").value : "",
             finish_position: isRaceUi() ? $("finish-position").value : "",
           }),
@@ -1187,8 +1209,10 @@ _STATUS_HTML = """<!DOCTYPE html>
         $("car").value = ended.car || "";
         $("notes").value = "";
         $("opposition").value = "";
+        $("grid-size").value = "";
         $("grid-position").value = "";
         $("finish-position").value = "";
+        fillRacePickers();
         renderCurrent(null);
         refreshStint();
         refreshHistory();
