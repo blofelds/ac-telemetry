@@ -120,6 +120,16 @@ RACE_FIELDS_HTML = """
         <button type="button" class="stepper-btn" id="grid-plus"
                 aria-label="Increase starting grid">+</button>
       </div>
+      <label for="grid-size">Grid size</label>
+      <div class="stepper" id="grid-size-stepper">
+        <button type="button" class="stepper-btn" id="grid-size-minus"
+                aria-label="Decrease grid size">−</button>
+        <button type="button" class="stepper-value" id="grid-size"
+                aria-label="Grid size, tap to pick">—</button>
+        <button type="button" class="stepper-btn" id="grid-size-plus"
+                aria-label="Increase grid size">+</button>
+        <button type="button" class="btn-race-clear" id="grid-size-clear">Clear</button>
+      </div>
     </div>
 """
 
@@ -165,12 +175,26 @@ RACE_RESULT_JS = r"""
     const GRID_MIN = 1;
     const GRID_MAX = 24;
     const FINISH_MIN = 0;
-    const FINISH_MAX = 24;
+    const GRID_SIZE_MIN = 1;
+    const GRID_SIZE_MAX = 30;
     let currentSessionType = null;
     let oppositionCode = "";
     let gridValue = null;
+    let gridSizeValue = null;
     let finishValue = null;
     let pickerKind = null;
+
+    function positionCap() {
+      return gridSizeValue == null ? GRID_MAX : gridSizeValue;
+    }
+
+    function clampPlacesToCap() {
+      const cap = positionCap();
+      if (gridValue != null && gridValue > cap) gridValue = cap;
+      if (finishValue != null && finishValue !== 0 && finishValue > cap) {
+        finishValue = cap;
+      }
+    }
 
     function oppositionLabel(code) {
       const hit = OPPOSITION_LEVELS.find((row) => row[0] === code);
@@ -190,12 +214,16 @@ RACE_RESULT_JS = r"""
       if (label) parts.push("Opposition: " + label);
       const grid = String(s.grid_position || "").trim();
       const finish = String(s.finish_position || "").trim();
-      const gridOk = /^[0-9]+$/.test(grid) && Number(grid) >= GRID_MIN && Number(grid) <= GRID_MAX;
-      const finishOk = /^[0-9]+$/.test(finish) && Number(finish) >= FINISH_MIN && Number(finish) <= FINISH_MAX;
+      const size = String(s.grid_size || "").trim();
+      const sizeOk = /^[0-9]+$/.test(size) && Number(size) >= GRID_SIZE_MIN && Number(size) <= GRID_SIZE_MAX;
+      const cap = sizeOk ? Number(size) : GRID_MAX;
+      const gridOk = /^[0-9]+$/.test(grid) && Number(grid) >= GRID_MIN && Number(grid) <= cap;
+      const finishOk = /^[0-9]+$/.test(finish) && (Number(finish) === 0 || (Number(finish) >= 1 && Number(finish) <= cap));
+      const gridTxt = gridOk ? ("P" + grid + (sizeOk ? "/" + size : "")) : "";
       if (gridOk && finishOk) {
-        parts.push("P" + grid + " → " + (Number(finish) === 0 ? "DNF" : "P" + finish));
+        parts.push(gridTxt + " → " + (Number(finish) === 0 ? "DNF" : "P" + finish));
       } else if (gridOk) {
-        parts.push("P" + grid);
+        parts.push(gridTxt);
       } else if (finishOk) {
         parts.push(Number(finish) === 0 ? "DNF" : "P" + finish);
       }
@@ -228,6 +256,10 @@ RACE_RESULT_JS = r"""
       $("grid-position").textContent = gridValue == null ? "—" : String(gridValue);
     }
 
+    function paintGridSize() {
+      $("grid-size").textContent = gridSizeValue == null ? "—" : String(gridSizeValue);
+    }
+
     function paintFinish() {
       const el = $("finish-position");
       if (finishValue == null) {
@@ -249,21 +281,44 @@ RACE_RESULT_JS = r"""
     }
 
     function nudgeGrid(delta) {
+      const cap = positionCap();
       if (gridValue == null) {
         gridValue = delta > 0 ? GRID_MIN : null;
       } else {
         const next = gridValue + delta;
-        gridValue = next < GRID_MIN ? null : Math.min(GRID_MAX, next);
+        gridValue = next < GRID_MIN ? null : Math.min(cap, next);
       }
       paintGrid();
     }
 
+    function nudgeGridSize(delta) {
+      if (gridSizeValue == null) {
+        gridSizeValue = delta > 0 ? GRID_SIZE_MIN : null;
+      } else {
+        const next = gridSizeValue + delta;
+        gridSizeValue = next < GRID_SIZE_MIN ? null : Math.min(GRID_SIZE_MAX, next);
+      }
+      clampPlacesToCap();
+      paintGridSize();
+      paintGrid();
+      paintFinish();
+    }
+
+    function clearGridSize() {
+      gridSizeValue = null;
+      clampPlacesToCap();
+      paintGridSize();
+      paintGrid();
+      paintFinish();
+    }
+
     function nudgeFinish(delta) {
+      const cap = positionCap();
       if (finishValue == null) {
         finishValue = delta > 0 ? FINISH_MIN : null;
       } else {
         const next = finishValue + delta;
-        finishValue = next < FINISH_MIN ? null : Math.min(FINISH_MAX, next);
+        finishValue = next < FINISH_MIN ? null : Math.min(cap, next);
       }
       paintFinish();
     }
@@ -272,21 +327,29 @@ RACE_RESULT_JS = r"""
       const s = session || {};
       oppositionCode = String(s.opposition || "").trim().toLowerCase();
       if (oppositionCode && !oppositionLabel(oppositionCode)) oppositionCode = "";
+      const size = String(s.grid_size || "").trim();
+      gridSizeValue = /^[0-9]+$/.test(size) ? Number(size) : null;
+      if (gridSizeValue != null && (gridSizeValue < GRID_SIZE_MIN || gridSizeValue > GRID_SIZE_MAX)) {
+        gridSizeValue = null;
+      }
       const grid = String(s.grid_position || "").trim();
       gridValue = /^[0-9]+$/.test(grid) ? Number(grid) : null;
-      if (gridValue != null && (gridValue < GRID_MIN || gridValue > GRID_MAX)) {
+      if (gridValue != null && (gridValue < GRID_MIN || gridValue > positionCap())) {
         gridValue = null;
       }
       paintOpposition();
       paintGrid();
+      paintGridSize();
     }
 
     function resetRaceFields() {
       oppositionCode = "";
       gridValue = null;
+      gridSizeValue = null;
       finishValue = null;
       paintOpposition();
       paintGrid();
+      paintGridSize();
       paintFinish();
     }
 
@@ -300,6 +363,7 @@ RACE_RESULT_JS = r"""
       return {
         opposition: oppositionCode || "",
         grid_position: gridValue == null ? "" : gridValue,
+        grid_size: gridSizeValue == null ? "" : gridSizeValue,
       };
     }
 
@@ -308,6 +372,7 @@ RACE_RESULT_JS = r"""
       return {
         opposition: oppositionCode || "",
         grid_position: gridValue == null ? "" : gridValue,
+        grid_size: gridSizeValue == null ? "" : gridSizeValue,
         finish_position: finishValue == null ? "" : finishValue,
       };
     }
@@ -319,18 +384,25 @@ RACE_RESULT_JS = r"""
       finishValue = null;
       paintFinish();
       const cap = $("finish-grid-caption");
-      cap.textContent = gridValue == null
-        ? "Starting grid not set."
-        : "Starting grid: P" + gridValue;
+      if (gridValue == null) {
+        cap.textContent = "Starting grid not set.";
+      } else if (gridSizeValue == null) {
+        cap.textContent = "Starting grid: P" + gridValue;
+      } else {
+        cap.textContent = "Starting grid: P" + gridValue + "/" + gridSizeValue;
+      }
     }
 
     function openGridPicker(kind) {
       pickerKind = kind;
       const isFinish = kind === "finish";
-      $("grid-picker-title").textContent = isFinish ? "Finishing position" : "Starting grid";
-      const min = isFinish ? FINISH_MIN : GRID_MIN;
-      const max = isFinish ? FINISH_MAX : GRID_MAX;
-      const selected = isFinish ? finishValue : gridValue;
+      const isSize = kind === "size";
+      $("grid-picker-title").textContent = isFinish
+        ? "Finishing position"
+        : (isSize ? "Grid size" : "Starting grid");
+      const min = isFinish ? FINISH_MIN : (isSize ? GRID_SIZE_MIN : GRID_MIN);
+      const max = isSize ? GRID_SIZE_MAX : positionCap();
+      const selected = isFinish ? finishValue : (isSize ? gridSizeValue : gridValue);
       const cells = $("grid-picker-cells");
       cells.innerHTML = "";
       for (let n = min; n <= max; n++) {
@@ -356,6 +428,12 @@ RACE_RESULT_JS = r"""
       } else if (pickerKind === "grid") {
         gridValue = value;
         paintGrid();
+      } else if (pickerKind === "size") {
+        gridSizeValue = value;
+        clampPlacesToCap();
+        paintGridSize();
+        paintGrid();
+        paintFinish();
       }
       closeGridPicker();
     }
@@ -375,6 +453,10 @@ RACE_RESULT_JS = r"""
     $("grid-minus").addEventListener("click", () => nudgeGrid(-1));
     $("grid-plus").addEventListener("click", () => nudgeGrid(1));
     $("grid-position").addEventListener("click", () => openGridPicker("grid"));
+    $("grid-size-minus").addEventListener("click", () => nudgeGridSize(-1));
+    $("grid-size-plus").addEventListener("click", () => nudgeGridSize(1));
+    $("grid-size").addEventListener("click", () => openGridPicker("size"));
+    $("grid-size-clear").addEventListener("click", clearGridSize);
     $("finish-minus").addEventListener("click", () => nudgeFinish(-1));
     $("finish-plus").addEventListener("click", () => nudgeFinish(1));
     $("finish-position").addEventListener("click", () => openGridPicker("finish"));
@@ -393,6 +475,7 @@ RACE_RESULT_JS = r"""
     });
     paintOpposition();
     paintGrid();
+    paintGridSize();
     paintFinish();
     syncRaceFieldsVisibility();
 """
