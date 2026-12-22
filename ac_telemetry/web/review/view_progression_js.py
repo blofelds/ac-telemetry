@@ -26,16 +26,9 @@ REVIEW_PROGRESSION_JS = r"""
   }
 
   function renderSessionDetailHtml(inspected, state, helpers) {
-    const esc = helpers.escapeHtml;
-    const iqrText = inspected.iqr_ms != null ? (inspected.iqr_ms / 1000).toFixed(3) + "s" : "--";
     const lapsHtml = renderSessionLapsHtml(inspected, state, helpers);
     return (
       helpers.renderRaceResultLine(inspected) +
-      '<div class="detail-stats">' +
-        '<div class="detail-stat"><div class="k">Best</div><div class="v best">' + esc(inspected.best_time) + "</div></div>" +
-        '<div class="detail-stat"><div class="k">Median</div><div class="v">' + esc(inspected.median_time) + "</div></div>" +
-        '<div class="detail-stat"><div class="k">IQR Spread</div><div class="v">' + esc(iqrText) + "</div></div>" +
-      "</div>" +
       '<div class="muted" style="font-size:11.5px;margin-bottom:5px">' +
         "Laps (" + inspected.visible_lap_count + " shown" +
         (state.trimOutliers && inspected.outlier_count > 0 ? ", " + inspected.outlier_count + " >107% trimmed" : "") +

@@ -17,9 +17,7 @@ def test_pace_progression_view_registered_with_axes_legend_and_detail() -> None:
         "Lap Time (m:ss)",
         "Session Date & Type (P / R)",
         "Sessions in Progression",
-        "IQR Spread",
         "selectInspectedSession",
-        'class="detail-stats"',
         'class="session-item-metrics"',
         'class="lap-list"',
     ):
@@ -32,6 +30,11 @@ def test_pace_progression_view_registered_with_axes_legend_and_detail() -> None:
     assert row_metrics.index('m-label">Best') < row_metrics.index('m-label">Median')
     assert row_metrics.index('m-label">Median') < row_metrics.index('m-label">IQR')
     assert "s.iqr_ms" in REVIEW_PROGRESSION_JS
+    # Pop-under keeps race result and the lap list; it does not repeat the three stats.
+    assert "IQR Spread" not in REVIEW_PROGRESSION_JS
+    assert 'class="detail-stats"' not in REVIEW_PROGRESSION_JS
+    assert ".detail-stats {" not in REVIEW_VIEWS_CSS
+    assert ".detail-stat {" not in REVIEW_VIEWS_CSS
     assert "Session Detail" not in REVIEW_PROGRESSION_JS
     assert 'class="session-detail-notes"' not in REVIEW_PROGRESSION_JS
     assert "tire" not in REVIEW_PROGRESSION_JS.lower()
