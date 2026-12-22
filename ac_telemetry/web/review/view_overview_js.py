@@ -136,6 +136,7 @@ REVIEW_OVERVIEW_JS = r"""
             state.trimOutliers && s.outlier_count > 0
               ? s.visible_lap_count + "/" + s.lap_count
               : String(s.visible_lap_count);
+          const iqrText = s.iqr_ms != null ? (s.iqr_ms / 1000).toFixed(3) + "s" : "--";
           const emptyTag = s.lap_count === 0 ? '<span class="badge-empty">0 laps</span>' : "";
           const gtTag = s.gt_confirmed ? helpers.renderGtBadge() : "";
           return (
@@ -168,6 +169,10 @@ REVIEW_OVERVIEW_JS = r"""
                 '<div class="metric-col">' +
                   '<div class="m-label">Median</div>' +
                   '<div class="m-val">' + esc(s.median_time) + "</div>" +
+                "</div>" +
+                '<div class="metric-col">' +
+                  '<div class="m-label">IQR</div>' +
+                  '<div class="m-val">' + esc(iqrText) + "</div>" +
                 "</div>" +
                 '<div class="metric-col">' +
                   '<div class="m-label">Laps</div>' +
