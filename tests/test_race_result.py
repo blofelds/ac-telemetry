@@ -401,6 +401,8 @@ def test_phone_html_has_opposition_slider_and_steppers() -> None:
     assert "0 (DNF)" in STATUS_HTML
     assert "DEFAULT_FINISH = 0" in STATUS_HTML
     assert "GRID_SIZE_MAX = 16" in STATUS_HTML
+    assert "prefillRaceFromLastSession" in STATUS_HTML
+    assert "raceFieldsTouched" in STATUS_HTML
     assert "raceStartPayload" in STATUS_HTML
     assert "raceEndPayload" in STATUS_HTML
     assert "onRaceSessionRendered" in STATUS_HTML

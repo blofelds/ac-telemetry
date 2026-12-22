@@ -174,6 +174,7 @@ RACE_RESULT_JS = r"""
     let gridSizeValue = DEFAULT_GRID_SIZE;
     let finishValue = DEFAULT_FINISH;
     let pickerKind = null;
+    let raceFieldsTouched = false;
 
     function positionCap() {
       return gridSizeValue;
@@ -258,15 +259,21 @@ RACE_RESULT_JS = r"""
       $("finish-position").textContent = finishValue === 0 ? "0 (DNF)" : String(finishValue);
     }
 
+    function markRaceFieldsTouched() {
+      raceFieldsTouched = true;
+    }
+
     function setOppositionFromSlider() {
       const idx = Number($("opposition-slider").value);
       oppositionCode = (OPPOSITION_LEVELS[idx] || OPPOSITION_LEVELS[0])[0];
+      markRaceFieldsTouched();
       paintOpposition();
     }
 
     function nudgeGrid(delta) {
       const next = gridValue + delta;
       gridValue = Math.max(GRID_MIN, Math.min(positionCap(), next));
+      markRaceFieldsTouched();
       paintGrid();
     }
 
@@ -274,6 +281,7 @@ RACE_RESULT_JS = r"""
       const next = gridSizeValue + delta;
       gridSizeValue = Math.max(GRID_SIZE_MIN, Math.min(GRID_SIZE_MAX, next));
       clampPlacesToCap();
+      markRaceFieldsTouched();
       paintGridSize();
       paintGrid();
       paintFinish();
@@ -303,7 +311,16 @@ RACE_RESULT_JS = r"""
       applyRaceDefaultsFromSession(session);
     }
 
+    function prefillRaceFromLastSession(sessions) {
+      // Same newest-first history as track/car: GET /api/sessions, sessions[0].
+      // Track/car skip filled inputs; race fields always have a value, so skip
+      // after the operator has edited them (history also polls every 10s).
+      if (!sessions || !sessions.length || raceFieldsTouched) return;
+      applyRaceDefaultsFromSession(sessions[0]);
+    }
+
     function resetRaceFields() {
+      raceFieldsTouched = false;
       applyRaceDefaultsFromSession({});
       finishValue = DEFAULT_FINISH;
       paintFinish();
@@ -377,10 +394,12 @@ RACE_RESULT_JS = r"""
         paintFinish();
       } else if (pickerKind === "grid") {
         gridValue = value;
+        markRaceFieldsTouched();
         paintGrid();
       } else if (pickerKind === "size") {
         gridSizeValue = value;
         clampPlacesToCap();
+        markRaceFieldsTouched();
         paintGridSize();
         paintGrid();
         paintFinish();
