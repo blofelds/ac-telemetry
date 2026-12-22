@@ -68,6 +68,9 @@ RACE_RESULT_CSS = """
       grid-template-columns: repeat(6, minmax(0, 1fr));
       gap: 0.35rem;
       margin: 0.65rem 0;
+      max-height: calc(100vh - 12rem);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
     }
     .grid-picker-cells button {
       min-height: 3rem;
