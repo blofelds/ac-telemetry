@@ -96,12 +96,13 @@ def test_session_create_race_flag_sets_session_type(tmp_path: Path) -> None:
 
 
 def test_status_html_tyre_spelling_and_last_session_prefill() -> None:
-    """Phone UI: British 'tyre' placeholder; car/track from newest /api/sessions."""
+    """Phone UI: British 'tyre' placeholder; car/track/race fields from newest /api/sessions."""
     from ac_telemetry.web import STATUS_HTML
 
     assert "tyre set" in STATUS_HTML
     assert "tire set" not in STATUS_HTML
     assert "prefillFromLastSession" in STATUS_HTML
+    assert "prefillRaceFromLastSession" in STATUS_HTML
     assert "GET /api/sessions" in STATUS_HTML or "/api/sessions?limit=20" in STATUS_HTML
     # End Session must flush form values — empty-body end discarded mid-session edits.
     # Confirm button (not the opener) posts /end with track/car/notes.

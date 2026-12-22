@@ -679,6 +679,7 @@ _STATUS_HTML = """<!DOCTYPE html>
       const last = sessions[0];
       if (!$("track").value) $("track").value = last.track || "";
       if (!$("car").value) $("car").value = last.car || "";
+      prefillRaceFromLastSession(sessions);
     }
 
     function renderHistory(sessions) {
@@ -1092,6 +1093,7 @@ _STATUS_HTML = """<!DOCTYPE html>
         $("car").value = ended.car || "";
         $("notes").value = "";
         resetRaceFields();
+        fillRaceFieldsFromSession(ended);
         renderCurrent(null);
         refreshStint();
         refreshHistory();
