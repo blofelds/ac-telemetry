@@ -26,6 +26,7 @@ def test_review_shell_filters_tabs_navigation_and_british_spelling() -> None:
         'id="btn-reset"',
         'id="toggle-trim"',
         'id="toggle-empty"',
+        "Hide sessions with fewer than 3 laps",
         'data-view="overview"',
         'data-view="progression"',
         'data-view="stints"',

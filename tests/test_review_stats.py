@@ -142,12 +142,13 @@ def test_resolve_session_type_uses_sessions_csv_only() -> None:
     assert "session_type" not in enriched["laps"][0]
 
 
-def test_hide_zero_lap_sessions_and_notes_search() -> None:
+def test_hide_sessions_with_fewer_than_three_laps_and_notes_search() -> None:
     s1 = enrich_session(
         _make_session_row("s1", notes="soft tyres, 15L fuel", session_type=""),
         [
             _make_lap_row("s1", 1, 108_000, note="spin at Tornantino"),
             _make_lap_row("s1", 2, 95_000, note="clean lap"),
+            _make_lap_row("s1", 3, 95_400, note="clean lap"),
         ],
         trim_outliers=True,
     )
@@ -170,35 +171,63 @@ def test_hide_zero_lap_sessions_and_notes_search() -> None:
             notes="10-lap sprint race",
             session_type="r",
         ),
-        [_make_lap_row("s3", 1, 110_000, note="T1 chicane traffic")],
+        [
+            _make_lap_row("s3", 1, 110_000, note="T1 chicane traffic"),
+            _make_lap_row("s3", 2, 109_200, note="clean lap"),
+            _make_lap_row("s3", 3, 108_800, note="clean lap"),
+        ],
+        trim_outliers=True,
+    )
+    s4 = enrich_session(
+        _make_session_row(
+            "s4",
+            started_at="2026-10-17T19:00:00+00:00",
+            notes="one flying lap",
+            session_type="p",
+        ),
+        [_make_lap_row("s4", 1, 96_000, note="out lap")],
+        trim_outliers=True,
+    )
+    s5 = enrich_session(
+        _make_session_row(
+            "s5",
+            started_at="2026-10-18T19:00:00+00:00",
+            notes="two-lap shakedown",
+            session_type="r",
+        ),
+        [
+            _make_lap_row("s5", 1, 97_000),
+            _make_lap_row("s5", 2, 96_500),
+        ],
         trim_outliers=True,
     )
 
-    visible = filter_sessions([s1, s2, s3], hide_empty=True)
+    sessions = [s1, s2, s3, s4, s5]
+    visible = filter_sessions(sessions, hide_empty=True)
     assert [s["session_id"] for s in visible] == ["s1", "s3"]
 
-    with_empty = filter_sessions([s1, s2, s3], hide_empty=False)
-    assert [s["session_id"] for s in with_empty] == ["s1", "s2", "s3"]
+    with_short = filter_sessions(sessions, hide_empty=False)
+    assert [s["session_id"] for s in with_short] == ["s1", "s2", "s3", "s4", "s5"]
 
-    practice = filter_sessions([s1, s2, s3], session_type="p", hide_empty=True)
+    practice = filter_sessions(sessions, session_type="p", hide_empty=True)
     assert [s["session_id"] for s in practice] == ["s1"]
 
-    race = filter_sessions([s1, s2, s3], session_type="r", hide_empty=True)
+    race = filter_sessions(sessions, session_type="r", hide_empty=True)
     assert [s["session_id"] for s in race] == ["s3"]
 
     assert [
         s["session_id"]
-        for s in filter_sessions([s1, s2, s3], notes_query="SOFT TYRES")
+        for s in filter_sessions(sessions, notes_query="SOFT TYRES")
     ] == ["s1"]
     assert [
         s["session_id"]
-        for s in filter_sessions([s1, s2, s3], notes_query="tornantino")
+        for s in filter_sessions(sessions, notes_query="tornantino")
     ] == ["s1"]
     assert [
         s["session_id"]
-        for s in filter_sessions([s1, s2, s3], notes_query="chicane")
+        for s in filter_sessions(sessions, notes_query="chicane")
     ] == ["s3"]
     assert [
         s["session_id"]
-        for s in filter_sessions([s1, s2, s3], notes_query="ferrari")
+        for s in filter_sessions(sessions, notes_query="ferrari")
     ] == ["s3"]

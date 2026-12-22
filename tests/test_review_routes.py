@@ -78,6 +78,7 @@ def _seed_sample_csv(data_dir: Path) -> None:
             ("s_legacy", 3, 95_400, "gt_confirmed"),
             ("s_race", 1, 95_800, "race start traffic"),
             ("s_race", 2, 95_500, ""),
+            ("s_race", 3, 95_500, ""),
         ):
             w.writerow(
                 {
@@ -119,8 +120,8 @@ def test_review_route_and_api_filtering(tmp_path: Path) -> None:
     assert default_resp["summary"]["session_count"] == 2
     assert default_resp["summary"]["empty_session_count"] == 1
     assert default_resp["summary"]["outlier_count"] == 1
-    assert default_resp["summary"]["visible_laps"] == 4
-    assert default_resp["summary"]["raw_laps"] == 5
+    assert default_resp["summary"]["visible_laps"] == 5
+    assert default_resp["summary"]["raw_laps"] == 6
     assert default_resp["summary"]["gt_confirmed_count"] == 1
     assert default_resp["summary"]["legacy_blank_count"] == 1
     assert len(default_resp["combos"]) == 1
@@ -129,7 +130,7 @@ def test_review_route_and_api_filtering(tmp_path: Path) -> None:
 
     raw_resp = client.get("/api/review?trim_outliers=false&hide_empty=false").json()
     assert raw_resp["summary"]["session_count"] == 3
-    assert raw_resp["summary"]["visible_laps"] == 5
+    assert raw_resp["summary"]["visible_laps"] == 6
 
     p_resp = client.get("/api/review?session_type=p").json()
     assert [s["session_id"] for s in p_resp["sessions"]] == ["s_legacy"]
@@ -140,3 +141,61 @@ def test_review_route_and_api_filtering(tmp_path: Path) -> None:
     assert [s["session_id"] for s in q_lap["sessions"]] == ["s_race"]
     q_sess = client.get("/api/review?q=tyres").json()
     assert [s["session_id"] for s in q_sess["sessions"]] == ["s_legacy"]
+
+
+def test_review_api_hides_sessions_with_fewer_than_three_laps(tmp_path: Path) -> None:
+    client, store, _lap_store = _client(tmp_path)
+    data_dir = store.data_dir
+    with (data_dir / "sessions.csv").open("w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=SESSION_FIELDS)
+        w.writeheader()
+        for sid, started, notes in (
+            ("s0", "2026-10-21T18:00:00+00:00", "zero laps"),
+            ("s1", "2026-10-22T18:00:00+00:00", "one lap"),
+            ("s2", "2026-10-23T18:00:00+00:00", "two laps"),
+            ("s3", "2026-10-24T18:00:00+00:00", "three laps"),
+        ):
+            w.writerow(
+                {
+                    **{k: "" for k in SESSION_FIELDS},
+                    "session_id": sid,
+                    "started_at": started,
+                    "track": "Monza",
+                    "car": "Ferrari 488 GT3",
+                    "notes": notes,
+                    "session_type": "p",
+                    "status": "stopped",
+                }
+            )
+    with (data_dir / "laps.csv").open("w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=LAP_FIELDS)
+        w.writeheader()
+        for sid, n, ms in (
+            ("s1", 1, 96_000),
+            ("s2", 1, 96_200),
+            ("s2", 2, 95_800),
+            ("s3", 1, 96_400),
+            ("s3", 2, 95_900),
+            ("s3", 3, 95_600),
+        ):
+            w.writerow(
+                {
+                    "session_id": sid,
+                    "lap_number": str(n),
+                    "lap_time": f"{ms // 60000}:{(ms % 60000) // 1000:02d}.{ms % 1000:03d}",
+                    "lap_time_ms": str(ms),
+                    "recorded_at": "2026-10-24T18:10:00+00:00",
+                    "source": "mock",
+                    "raw_text": "",
+                    "note": "",
+                }
+            )
+
+    hidden = client.get("/api/review").json()
+    assert [s["session_id"] for s in hidden["sessions"]] == ["s3"]
+    assert hidden["summary"]["empty_session_count"] == 3
+    assert hidden["summary"]["session_count"] == 1
+
+    shown = client.get("/api/review?hide_empty=false").json()
+    assert [s["session_id"] for s in shown["sessions"]] == ["s0", "s1", "s2", "s3"]
+    assert shown["summary"]["session_count"] == 4
