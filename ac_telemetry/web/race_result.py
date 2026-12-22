@@ -68,6 +68,9 @@ RACE_RESULT_CSS = """
       grid-template-columns: repeat(6, minmax(0, 1fr));
       gap: 0.35rem;
       margin: 0.65rem 0;
+      max-height: calc(100vh - 12rem);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
     }
     .grid-picker-cells button {
       min-height: 3rem;
@@ -364,12 +367,19 @@ RACE_RESULT_JS = r"""
       pickerKind = kind;
       const isFinish = kind === "finish";
       const isSize = kind === "size";
-      $("grid-picker-title").textContent = isFinish
-        ? "Finishing position"
-        : (isSize ? "Grid size" : "Starting grid");
-      const min = isFinish ? FINISH_MIN : (isSize ? GRID_SIZE_MIN : GRID_MIN);
-      const max = isSize ? GRID_SIZE_MAX : positionCap();
-      const selected = isFinish ? finishValue : (isSize ? gridSizeValue : gridValue);
+      const isDriven = kind === "driven";
+      $("grid-picker-title").textContent = isDriven
+        ? "Driven laps"
+        : (isFinish
+          ? "Finishing position"
+          : (isSize ? "Grid size" : "Starting grid"));
+      const min = isDriven ? 0 : (isFinish ? FINISH_MIN : (isSize ? GRID_SIZE_MIN : GRID_MIN));
+      const max = isDriven
+        ? DRIVEN_LAPS_MAX
+        : (isSize ? GRID_SIZE_MAX : positionCap());
+      const selected = isDriven
+        ? drivenLapsValue
+        : (isFinish ? finishValue : (isSize ? gridSizeValue : gridValue));
       const cells = $("grid-picker-cells");
       cells.innerHTML = "";
       for (let n = min; n <= max; n++) {
@@ -381,6 +391,7 @@ RACE_RESULT_JS = r"""
         cells.appendChild(btn);
       }
       $("grid-picker").classList.remove("is-hidden");
+      cells.scrollTop = 0;
     }
 
     function closeGridPicker() {
@@ -403,6 +414,8 @@ RACE_RESULT_JS = r"""
         paintGridSize();
         paintGrid();
         paintFinish();
+      } else if (pickerKind === "driven") {
+        setDrivenLaps(value);
       }
       closeGridPicker();
     }

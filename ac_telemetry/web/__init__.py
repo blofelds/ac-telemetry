@@ -478,7 +478,14 @@ _STATUS_HTML = """<!DOCTYPE html>
         before ending.
       </p>
       <label for="driven-laps">Driven laps</label>
-      <select id="driven-laps" aria-label="Driven laps"></select>
+      <div class="stepper" id="driven-laps-stepper">
+        <button type="button" class="stepper-btn" id="driven-laps-minus"
+                aria-label="Decrease driven laps">−</button>
+        <button type="button" class="stepper-value" id="driven-laps"
+                aria-label="Driven laps, tap to pick">0</button>
+        <button type="button" class="stepper-btn" id="driven-laps-plus"
+                aria-label="Increase driven laps">+</button>
+      </div>
       <!--__RACE_END_HTML__-->
       <div class="actions">
         <button type="button" class="btn-cancel" id="btn-end-cancel">Cancel</button>
@@ -983,6 +990,7 @@ _STATUS_HTML = """<!DOCTYPE html>
 
     // Phone end-session picker: allow long stints without capping mid-race.
     const DRIVEN_LAPS_MAX = 99;
+    let drivenLapsValue = 0;
 
     function notesWithDrivenLaps(notes, n) {
       // Append a clear driven-laps line for later GT / accuracy review.
@@ -991,22 +999,23 @@ _STATUS_HTML = """<!DOCTYPE html>
       return trimmed ? trimmed + "\\n" + line : line;
     }
 
-    function fillDrivenLapsOptions() {
-      const sel = $("driven-laps");
-      if (sel.options.length) return;
-      for (let i = 0; i <= DRIVEN_LAPS_MAX; i++) {
-        const opt = document.createElement("option");
-        opt.value = String(i);
-        opt.textContent = String(i);
-        sel.appendChild(opt);
-      }
+    function paintDrivenLaps() {
+      $("driven-laps").textContent = String(drivenLapsValue);
+    }
+
+    function setDrivenLaps(value) {
+      drivenLapsValue = Math.min(DRIVEN_LAPS_MAX, Math.max(0, value));
+      paintDrivenLaps();
+    }
+
+    function nudgeDrivenLaps(delta) {
+      setDrivenLaps(drivenLapsValue + delta);
     }
 
     function openEndDialog() {
-      fillDrivenLapsOptions();
       // Starting guess from recorded stint rows; operator corrects for misses/extras.
       const recorded = document.querySelectorAll("#stint li:not(.empty)").length;
-      $("driven-laps").value = String(Math.min(DRIVEN_LAPS_MAX, Math.max(0, recorded)));
+      setDrivenLaps(recorded);
       prepareRaceEndFields();
       $("end-dialog").classList.remove("is-hidden");
     }
@@ -1020,6 +1029,11 @@ _STATUS_HTML = """<!DOCTYPE html>
     });
     loadSessionTypeChoice();
     /*__RACE_RESULT_JS__*/
+
+    $("driven-laps-minus").addEventListener("click", () => nudgeDrivenLaps(-1));
+    $("driven-laps-plus").addEventListener("click", () => nudgeDrivenLaps(1));
+    $("driven-laps").addEventListener("click", () => openGridPicker("driven"));
+    paintDrivenLaps();
 
     $("btn-start").addEventListener("click", async () => {
       setMsg("Starting…");
@@ -1065,7 +1079,7 @@ _STATUS_HTML = """<!DOCTYPE html>
 
     $("btn-end-confirm").addEventListener("click", async () => {
       if (!currentId) return;
-      const driven = $("driven-laps").value;
+      const driven = String(drivenLapsValue);
       const notes = notesWithDrivenLaps($("notes").value, driven);
       $("notes").value = notes;
       closeEndDialog();
