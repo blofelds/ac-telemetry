@@ -234,15 +234,17 @@ def test_build_review_payload_reads_existing_csv_stores_and_gt(
         [
             _make_lap_row("sess-csv-gt", 1, 105_000, note="gt_confirmed"),
             _make_lap_row("sess-csv-gt", 2, 95_000, note="gt_confirmed"),
+            _make_lap_row("sess-csv-gt", 3, 95_400, note="gt_confirmed"),
             _make_lap_row("sess-file-gt", 1, 95_800),
             _make_lap_row("sess-file-gt", 2, 95_400),
+            _make_lap_row("sess-file-gt", 3, 95_300),
         ],
     )
 
     sdir = session_dir(data_dir, "sess-file-gt", subdir="accuracy")
     sdir.mkdir(parents=True)
     gt_path(sdir).write_text(
-        json.dumps({"laps": ["1:35.800", "1:35.400"]}), encoding="utf-8"
+        json.dumps({"laps": ["1:35.800", "1:35.400", "1:35.300"]}), encoding="utf-8"
     )
     assert not gt_draft_path(sdir).exists()
 
@@ -256,8 +258,8 @@ def test_build_review_payload_reads_existing_csv_stores_and_gt(
     assert payload["summary"]["gt_confirmed_count"] == 2
     assert payload["summary"]["legacy_blank_count"] == 1
     assert payload["summary"]["outlier_count"] == 1
-    assert payload["summary"]["visible_laps"] == 3
-    assert payload["summary"]["raw_laps"] == 4
+    assert payload["summary"]["visible_laps"] == 5
+    assert payload["summary"]["raw_laps"] == 6
     assert payload["options"]["tracks"] == ["Monza", "Vallelunga"]
     assert payload["options"]["cars"] == ["Ferrari 488 GT3", "Porsche 911 GT3 R"]
     assert len(payload["combos"]) == 1

@@ -27,7 +27,7 @@ Honest inventory of what ships now versus what is planned.
 ### Manual sessions (CSV)
 
 - Create/end a session from the LAN UI or REST API with **track**, **car**, **notes**.
-- Race sessions may record **Opposition** (Very Easy–Human), **starting grid**, **grid size** (1–30), and **finishing position** (0 = DNF). When grid size is set, starting grid and finish (other than 0) are capped at that size; otherwise places stay 1–24. Fields are optional; practice and technique store blanks.
+- Race sessions may record **Opposition** (Very Easy–Human), **starting grid** (1–16), **grid size** (1–16), and **finishing position** (0 = DNF). When grid size is set, starting grid and finish (other than 0) are capped at that size; otherwise places stay 1–16. Fields are optional on the API; practice and technique store blanks.
 - Persist to `sessions.csv` (append-only; last write per id wins). Header migrate adds new columns without dropping rows.
 - One open session at a time (409 on double-start).
 
@@ -44,7 +44,8 @@ Honest inventory of what ships now versus what is planned.
 
 - Lap strip (displayed / last recorded / lap # / reader).
 - Session start/end + history + capture status.
-- Race form: Opposition slider, starting-grid stepper, and grid-size stepper; end sheet adds finishing position. History and dossier show e.g. `Opposition: Hard · P4/20 → P2`.
+- Race form: Opposition slider, starting-grid stepper, and grid-size stepper, each starting from the previous session when history has values; end sheet finishing position starts at `0` (DNF). History and dossier show e.g. `Opposition: Hard · P4/16 → P2`.
+- End sheet **Driven laps** uses that same stepper and tap-to-pick sheet (`0`–`99`), prefilled from the recorded stint count. Confirm still writes `Driven laps: N` into notes.
 - **Detect** tile (separate from Capture): green `ok` while the loop ticks,
   amber `degraded` when the thread is dead or last tick is stale (~4× detect
   interval), muted `off` when detect is disabled in config.

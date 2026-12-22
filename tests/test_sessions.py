@@ -96,12 +96,13 @@ def test_session_create_race_flag_sets_session_type(tmp_path: Path) -> None:
 
 
 def test_status_html_tyre_spelling_and_last_session_prefill() -> None:
-    """Phone UI: British 'tyre' placeholder; car/track from newest /api/sessions."""
+    """Phone UI: British 'tyre' placeholder; car/track/race fields from newest /api/sessions."""
     from ac_telemetry.web import STATUS_HTML
 
     assert "tyre set" in STATUS_HTML
     assert "tire set" not in STATUS_HTML
     assert "prefillFromLastSession" in STATUS_HTML
+    assert "prefillRaceFromLastSession" in STATUS_HTML
     assert "GET /api/sessions" in STATUS_HTML or "/api/sessions?limit=20" in STATUS_HTML
     # End Session must flush form values — empty-body end discarded mid-session edits.
     # Confirm button (not the opener) posts /end with track/car/notes.
@@ -135,11 +136,16 @@ def test_status_html_session_type_radios_before_start() -> None:
 
 
 def test_status_html_end_session_driven_laps_prompt() -> None:
-    """Stop-session dialog: driven-laps dropdown, notes append, Last recorded reminder."""
+    """Stop-session dialog: driven-laps stepper, shared picker, notes append."""
     from ac_telemetry.web import STATUS_HTML
 
     assert 'id="end-dialog"' in STATUS_HTML
     assert 'id="driven-laps"' in STATUS_HTML
+    assert 'id="driven-laps-stepper"' in STATUS_HTML
+    assert 'id="driven-laps-minus"' in STATUS_HTML
+    assert 'id="driven-laps-plus"' in STATUS_HTML
+    assert "Driven laps, tap to pick" in STATUS_HTML
+    assert '<select id="driven-laps"' not in STATUS_HTML
     assert "Driven laps" in STATUS_HTML
     assert "Last recorded" in STATUS_HTML
     assert "notesWithDrivenLaps" in STATUS_HTML
@@ -147,17 +153,38 @@ def test_status_html_end_session_driven_laps_prompt() -> None:
     assert "openEndDialog" in STATUS_HTML
     assert '$("btn-end").addEventListener' in STATUS_HTML
     assert '$("btn-end-confirm").addEventListener' in STATUS_HTML
+    assert 'openGridPicker("driven")' in STATUS_HTML
+    assert 'pickerKind === "driven"' in STATUS_HTML
+    assert 'kind === "driven"' in STATUS_HTML
+    assert "setDrivenLaps(recorded)" in STATUS_HTML
     # Opener shows the prompt; it must not post /end itself.
     opener = STATUS_HTML.split('$("btn-end").addEventListener', 1)[1]
     opener_body = opener.split('$("btn-end-confirm").addEventListener', 1)[0]
     assert "openEndDialog" in opener_body
     assert "/end" not in opener_body
-    # Long stints need up to 99; options + preselect clamp share one constant.
+    # Long stints need up to 99; picker range and preselect clamp share one constant.
     assert "const DRIVEN_LAPS_MAX = 99" in STATUS_HTML
-    assert "i <= DRIVEN_LAPS_MAX" in STATUS_HTML
+    assert "DRIVEN_LAPS_MAX" in STATUS_HTML
     assert "Math.min(DRIVEN_LAPS_MAX," in STATUS_HTML
     assert "i <= 40" not in STATUS_HTML
     assert "Math.min(40," not in STATUS_HTML
+    # Driven laps 0 stays 0; only Finish labels zero as DNF.
+    picker = STATUS_HTML.split("function openGridPicker", 1)[1].split(
+        "function closeGridPicker", 1
+    )[0]
+    assert 'isFinish && n === 0 ? "0 DNF"' in picker
+    assert "isDriven && n === 0" not in picker
+    assert "0 DNF" not in picker.split("isFinish && n === 0", 1)[0]
+    # Overflow keeps the previous offset; opening must show the low lap numbers.
+    assert "cells.scrollTop = 0" in picker
+    # 0–99 is taller than a phone; cap the shared cell grid so 0 stays on screen.
+    cells_css = STATUS_HTML.split(".grid-picker-cells {", 1)[1].split("}", 1)[0]
+    assert "repeat(6, minmax(0, 1fr))" in cells_css
+    assert "max-height: calc(100vh - 12rem)" in cells_css
+    assert "overflow-y: auto" in cells_css
+    assert "min-height: 3rem" in STATUS_HTML.split(".grid-picker-cells button {", 1)[1].split(
+        "}", 1
+    )[0]
 
 
 def test_end_session_flushes_mid_session_track_car_notes(tmp_path: Path) -> None:

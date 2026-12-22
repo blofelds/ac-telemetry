@@ -17,6 +17,8 @@ from ac_telemetry.web.session_title import _TZ as DISPLAY_TZ, _parse_started_at
 
 OUTLIER_THRESHOLD_RATIO = 1.07
 MISSING_TEXT = "—"
+# Review hides incomplete captures: 0, 1, or 2 recorded laps.
+MIN_REVIEW_SESSION_LAPS = 3
 
 
 def format_lap_ms(ms: float | int | None) -> str:
@@ -260,7 +262,7 @@ def filter_sessions(
     notes_query: str = "",
     hide_empty: bool = True,
 ) -> list[dict[str, Any]]:
-    """Filter enriched sessions by track, car, type, notes, and 0-lap toggle."""
+    """Filter enriched sessions by track, car, type, notes, and short-session toggle."""
     track_f = (track or "All").strip()
     car_f = (car or "All").strip()
     type_f = (session_type or "all").strip().lower()
@@ -276,7 +278,7 @@ def filter_sessions(
     matched: list[dict[str, Any]] = []
     for raw in sessions:
         s = dict(raw)
-        if hide_empty and int(s.get("lap_count") or 0) == 0:
+        if hide_empty and int(s.get("lap_count") or 0) < MIN_REVIEW_SESSION_LAPS:
             continue
         if track_f != "All" and s.get("track") != track_f:
             continue

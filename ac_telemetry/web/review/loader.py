@@ -18,6 +18,7 @@ from ac_telemetry.web.review.comparisons import (
     build_practice_vs_race,
 )
 from ac_telemetry.web.review.stats import (
+    MIN_REVIEW_SESSION_LAPS,
     enrich_session,
     filter_sessions,
     format_lap_ms,
@@ -243,7 +244,9 @@ def build_review_payload(
     )
     all_tracks = sorted({s["track"] for s in all_sessions})
     all_cars = sorted({s["car"] for s in all_sessions})
-    empty_session_count = sum(1 for s in all_sessions if s["lap_count"] == 0)
+    empty_session_count = sum(
+        1 for s in all_sessions if s["lap_count"] < MIN_REVIEW_SESSION_LAPS
+    )
 
     filtered = filter_sessions(
         all_sessions,

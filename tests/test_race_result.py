@@ -49,33 +49,33 @@ def test_opposition_and_position_validation() -> None:
 
     assert normalize_grid_position(None) == ""
     assert normalize_grid_position(1) == "1"
-    assert normalize_grid_position("24") == "24"
+    assert normalize_grid_position("16") == "16"
     with pytest.raises(RaceResultError):
         normalize_grid_position(0)
     with pytest.raises(RaceResultError):
-        normalize_grid_position(25)
+        normalize_grid_position(17)
 
     assert normalize_finish_position(0) == "0"
-    assert normalize_finish_position("24") == "24"
+    assert normalize_finish_position("16") == "16"
     with pytest.raises(RaceResultError):
         normalize_finish_position(-1)
     with pytest.raises(RaceResultError):
-        normalize_finish_position(25)
+        normalize_finish_position(17)
 
     assert normalize_grid_size("") == ""
     assert normalize_grid_size(1) == "1"
-    assert normalize_grid_size("30") == "30"
+    assert normalize_grid_size("16") == "16"
     with pytest.raises(RaceResultError):
         normalize_grid_size(0)
     with pytest.raises(RaceResultError):
-        normalize_grid_size(31)
-    assert normalize_grid_position(20, grid_size="20") == "20"
+        normalize_grid_size(17)
+    assert normalize_grid_position(12, grid_size="12") == "12"
     with pytest.raises(RaceResultError):
-        normalize_grid_position(21, grid_size="20")
-    assert normalize_grid_position(25, grid_size="30") == "25"
-    assert normalize_finish_position(0, grid_size="20") == "0"
+        normalize_grid_position(13, grid_size="12")
+    assert normalize_grid_position(16, grid_size="16") == "16"
+    assert normalize_finish_position(0, grid_size="12") == "0"
     with pytest.raises(RaceResultError):
-        normalize_finish_position(21, grid_size="20")
+        normalize_finish_position(13, grid_size="12")
 
 
 def test_format_race_result_line_omits_blanks_and_marks_dnf() -> None:
@@ -94,9 +94,9 @@ def test_format_race_result_line_omits_blanks_and_marks_dnf() -> None:
             opposition="h",
             grid_position="4",
             finish_position="2",
-            grid_size="20",
+            grid_size="16",
         )
-        == "Opposition: Hard · P4/20 → P2"
+        == "Opposition: Hard · P4/16 → P2"
     )
     assert (
         format_race_result_line(
@@ -220,14 +220,14 @@ def test_race_start_end_persists_optional_result_fields(tmp_path: Path) -> None:
             "session_type": "r",
             "opposition": "h",
             "grid_position": 4,
-            "grid_size": 20,
+            "grid_size": 16,
         },
     )
     assert created.status_code == 201
     session = created.json()["session"]
     assert session["opposition"] == "h"
     assert session["grid_position"] == "4"
-    assert session["grid_size"] == "20"
+    assert session["grid_size"] == "16"
     assert session["finish_position"] == ""
     sid = session["session_id"]
 
@@ -239,7 +239,7 @@ def test_race_start_end_persists_optional_result_fields(tmp_path: Path) -> None:
             "notes": "Driven laps: 8",
             "opposition": "vh",
             "grid_position": 5,
-            "grid_size": 20,
+            "grid_size": 16,
             "finish_position": 2,
         },
     )
@@ -247,7 +247,7 @@ def test_race_start_end_persists_optional_result_fields(tmp_path: Path) -> None:
     stopped = ended.json()["session"]
     assert stopped["opposition"] == "vh"
     assert stopped["grid_position"] == "5"
-    assert stopped["grid_size"] == "20"
+    assert stopped["grid_size"] == "16"
     assert stopped["finish_position"] == "2"
 
     dnf = client.post(
@@ -276,7 +276,7 @@ def test_non_race_sessions_store_blank_race_fields(tmp_path: Path) -> None:
                 "session_type": session_type,
                 "opposition": "h",
                 "grid_position": 4,
-                "grid_size": 20,
+                "grid_size": 16,
             },
         )
         assert created.status_code == 201
@@ -292,7 +292,7 @@ def test_non_race_sessions_store_blank_race_fields(tmp_path: Path) -> None:
             json={
                 "opposition": "a",
                 "grid_position": 2,
-                "grid_size": 18,
+                "grid_size": 14,
                 "finish_position": 1,
             },
         )
@@ -308,7 +308,7 @@ def test_race_api_rejects_out_of_range_values(tmp_path: Path) -> None:
     client = _client(tmp_path)
     bad_grid = client.post(
         "/api/sessions",
-        json={"session_type": "r", "grid_position": 25},
+        json={"session_type": "r", "grid_position": 17},
     )
     assert bad_grid.status_code == 400
     bad_opp = client.post(
@@ -322,7 +322,7 @@ def test_race_api_rejects_out_of_range_values(tmp_path: Path) -> None:
     sid = created.json()["session"]["session_id"]
     bad_finish = client.post(
         f"/api/sessions/{sid}/end",
-        json={"finish_position": 25},
+        json={"finish_position": 17},
     )
     assert bad_finish.status_code == 400
     still = client.get("/api/sessions/current")
@@ -336,55 +336,56 @@ def test_race_api_caps_places_when_grid_size_is_set(tmp_path: Path) -> None:
     client = _client(tmp_path)
     too_big = client.post(
         "/api/sessions",
-        json={"session_type": "r", "grid_size": 20, "grid_position": 21},
+        json={"session_type": "r", "grid_size": 12, "grid_position": 13},
     )
     assert too_big.status_code == 400
     size_range = client.post(
         "/api/sessions",
-        json={"session_type": "r", "grid_size": 31},
+        json={"session_type": "r", "grid_size": 17},
     )
     assert size_range.status_code == 400
 
     created = client.post(
         "/api/sessions",
-        json={"session_type": "r", "grid_size": 20, "grid_position": 4},
+        json={"session_type": "r", "grid_size": 12, "grid_position": 4},
     )
     assert created.status_code == 201
     sid = created.json()["session"]["session_id"]
     over_finish = client.post(
         f"/api/sessions/{sid}/end",
-        json={"finish_position": 21},
+        json={"finish_position": 13},
     )
     assert over_finish.status_code == 400
     still = client.get("/api/sessions/current")
     assert still.json()["session"]["session_id"] == sid
     ok = client.post(
         f"/api/sessions/{sid}/end",
-        json={"finish_position": 0, "grid_size": 20},
+        json={"finish_position": 0, "grid_size": 12},
     )
     assert ok.status_code == 200
     assert ok.json()["session"]["finish_position"] == "0"
-    assert ok.json()["session"]["grid_size"] == "20"
+    assert ok.json()["session"]["grid_size"] == "12"
 
     wide = client.post(
         "/api/sessions",
-        json={"session_type": "r", "grid_size": 30, "grid_position": 25},
+        json={"session_type": "r", "grid_size": 16, "grid_position": 16},
     )
     assert wide.status_code == 201
     wide_id = wide.json()["session"]["session_id"]
     wide_end = client.post(
         f"/api/sessions/{wide_id}/end",
-        json={"finish_position": 28, "grid_size": 30},
+        json={"finish_position": 16, "grid_size": 16},
     )
     assert wide_end.status_code == 200
-    assert wide_end.json()["session"]["grid_position"] == "25"
-    assert wide_end.json()["session"]["finish_position"] == "28"
+    assert wide_end.json()["session"]["grid_position"] == "16"
+    assert wide_end.json()["session"]["finish_position"] == "16"
 
 
 def test_phone_html_has_opposition_slider_and_steppers() -> None:
     assert ">Opposition</label>" in STATUS_HTML or "for=\"opposition-slider\">Opposition" in STATUS_HTML
     assert 'id="opposition-slider"' in STATUS_HTML
-    assert 'min="-1"' in STATUS_HTML
+    assert 'min="0"' in STATUS_HTML
+    assert 'min="-1"' not in STATUS_HTML
     assert 'max="6"' in STATUS_HTML
     assert "Very Easy" in STATUS_HTML
     assert "Very Hard" in STATUS_HTML
@@ -393,9 +394,15 @@ def test_phone_html_has_opposition_slider_and_steppers() -> None:
     assert 'id="grid-position"' in STATUS_HTML
     assert 'id="grid-size"' in STATUS_HTML
     assert "Grid size" in STATUS_HTML
-    assert "grid-size-clear" in STATUS_HTML
+    assert "opposition-clear" not in STATUS_HTML
+    assert "grid-size-clear" not in STATUS_HTML
+    assert "grid-picker-clear" not in STATUS_HTML
     assert 'id="finish-position"' in STATUS_HTML
     assert "0 (DNF)" in STATUS_HTML
+    assert "DEFAULT_FINISH = 0" in STATUS_HTML
+    assert "GRID_SIZE_MAX = 16" in STATUS_HTML
+    assert "prefillRaceFromLastSession" in STATUS_HTML
+    assert "raceFieldsTouched" in STATUS_HTML
     assert "raceStartPayload" in STATUS_HTML
     assert "raceEndPayload" in STATUS_HTML
     assert "onRaceSessionRendered" in STATUS_HTML
@@ -420,12 +427,12 @@ def test_review_payload_and_views_include_race_result() -> None:
             "opposition": "h",
             "grid_position": "4",
             "finish_position": "2",
-            "grid_size": "20",
+            "grid_size": "16",
         },
         [],
     )
-    assert enriched["race_result"] == "Opposition: Hard · P4/20 → P2"
-    assert enriched["grid_size"] == "20"
+    assert enriched["race_result"] == "Opposition: Hard · P4/16 → P2"
+    assert enriched["grid_size"] == "16"
     practice = enrich_session(
         {
             "session_id": "prac01",
