@@ -45,11 +45,13 @@ def load_enriched_sessions(
 ) -> list[dict[str, Any]]:
     """Load sessions and laps through existing CSV stores and enrich them."""
     raw_sessions = store.list_sessions(limit=limit)
-    gt_csv_ids: set[str] = (
-        lap_store.session_ids_with_gt_confirmed()
-        if lap_store is not None
-        else set()
-    )
+    if lap_store is not None:
+        laps_by_session, gt_csv_ids = lap_store.laps_grouped_by_session(
+            per_session_limit=MAX_STORE_LIMIT
+        )
+    else:
+        laps_by_session = {}
+        gt_csv_ids = set()
     resolved_dir = data_dir if data_dir is not None else store.data_dir
 
     enriched: list[dict[str, Any]] = []
@@ -57,12 +59,7 @@ def load_enriched_sessions(
         sid = str(srow.get("session_id") or "").strip()
         if not sid:
             continue
-        if lap_store is not None:
-            laps_chrono = list(
-                reversed(lap_store.list_laps(session_id=sid, limit=MAX_STORE_LIMIT))
-            )
-        else:
-            laps_chrono = []
+        laps_chrono = list(laps_by_session.get(sid, ()))
         gt_confirmed = sid in gt_csv_ids or _has_gt_artefact(
             resolved_dir, sid, accuracy_subdir
         )
