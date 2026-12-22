@@ -367,12 +367,19 @@ RACE_RESULT_JS = r"""
       pickerKind = kind;
       const isFinish = kind === "finish";
       const isSize = kind === "size";
-      $("grid-picker-title").textContent = isFinish
-        ? "Finishing position"
-        : (isSize ? "Grid size" : "Starting grid");
-      const min = isFinish ? FINISH_MIN : (isSize ? GRID_SIZE_MIN : GRID_MIN);
-      const max = isSize ? GRID_SIZE_MAX : positionCap();
-      const selected = isFinish ? finishValue : (isSize ? gridSizeValue : gridValue);
+      const isDriven = kind === "driven";
+      $("grid-picker-title").textContent = isDriven
+        ? "Driven laps"
+        : (isFinish
+          ? "Finishing position"
+          : (isSize ? "Grid size" : "Starting grid"));
+      const min = isDriven ? 0 : (isFinish ? FINISH_MIN : (isSize ? GRID_SIZE_MIN : GRID_MIN));
+      const max = isDriven
+        ? DRIVEN_LAPS_MAX
+        : (isSize ? GRID_SIZE_MAX : positionCap());
+      const selected = isDriven
+        ? drivenLapsValue
+        : (isFinish ? finishValue : (isSize ? gridSizeValue : gridValue));
       const cells = $("grid-picker-cells");
       cells.innerHTML = "";
       for (let n = min; n <= max; n++) {
@@ -406,6 +413,8 @@ RACE_RESULT_JS = r"""
         paintGridSize();
         paintGrid();
         paintFinish();
+      } else if (pickerKind === "driven") {
+        setDrivenLaps(value);
       }
       closeGridPicker();
     }
