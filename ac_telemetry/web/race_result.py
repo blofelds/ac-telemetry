@@ -391,6 +391,7 @@ RACE_RESULT_JS = r"""
         cells.appendChild(btn);
       }
       $("grid-picker").classList.remove("is-hidden");
+      cells.scrollTop = 0;
     }
 
     function closeGridPicker() {
