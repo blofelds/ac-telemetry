@@ -177,3 +177,138 @@ def test_grouped_read_keeps_newest_500_laps_chronological(tmp_path: Path) -> Non
     assert enriched[0]["lap_count"] == 500
     assert [lap["lap_number"] for lap in enriched[0]["laps"]] == list(range(3, 503))
     assert enriched[0]["gt_confirmed"] is True
+
+
+def _count_grouped_reads(lap_store: LapStore, monkeypatch) -> dict[str, int]:
+    calls = {"n": 0}
+    original = lap_store.laps_grouped_by_session
+
+    def _wrapped(*args, **kwargs):
+        calls["n"] += 1
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(lap_store, "laps_grouped_by_session", _wrapped)
+    return calls
+
+
+def test_filter_trim_and_hide_empty_reuse_cached_enrich(
+    tmp_path: Path, monkeypatch
+) -> None:
+    data_dir = tmp_path / "sessions"
+    _write_csv(
+        data_dir / "sessions.csv",
+        SESSION_FIELDS,
+        [
+            _session_row(
+                "s_keep",
+                started_at="2026-10-14T19:00:00+00:00",
+                notes="keep me",
+            ),
+            _session_row(
+                "s_empty",
+                started_at="2026-10-15T19:00:00+00:00",
+                track="Spa",
+                notes="empty",
+            ),
+        ],
+    )
+    _write_csv(
+        data_dir / "laps.csv",
+        LAP_FIELDS,
+        [
+            _lap_row("s_keep", 1, 105_000, note="out-lap"),
+            _lap_row("s_keep", 2, 95_000),
+            _lap_row("s_keep", 3, 95_400),
+        ],
+    )
+    store = SessionStore(data_dir)
+    lap_store = LapStore(data_dir)
+    calls = _count_grouped_reads(lap_store, monkeypatch)
+
+    first = build_review_payload(store, lap_store, data_dir=data_dir)
+    assert calls["n"] == 1
+    assert first["summary"]["session_count"] == 1
+    assert first["summary"]["visible_laps"] == 2
+
+    filtered = build_review_payload(
+        store,
+        lap_store,
+        data_dir=data_dir,
+        track="Monza",
+        notes_query="out-lap",
+        hide_empty=False,
+    )
+    trimmed_off = build_review_payload(
+        store,
+        lap_store,
+        data_dir=data_dir,
+        trim_outliers=False,
+        hide_empty=False,
+    )
+    assert calls["n"] == 1
+    assert [s["session_id"] for s in filtered["sessions"]] == ["s_keep"]
+    assert trimmed_off["summary"]["session_count"] == 2
+    assert trimmed_off["summary"]["visible_laps"] == 3
+    assert first["sessions"][0]["visible_lap_count"] == 2
+
+
+def test_appended_session_or_lap_rebuilds_review_cache(
+    tmp_path: Path, monkeypatch
+) -> None:
+    data_dir = tmp_path / "sessions"
+    _write_csv(
+        data_dir / "sessions.csv",
+        SESSION_FIELDS,
+        [_session_row("s1", started_at="2026-10-14T19:00:00+00:00")],
+    )
+    _write_csv(
+        data_dir / "laps.csv",
+        LAP_FIELDS,
+        [_lap_row("s1", 1, 95_000)],
+    )
+    store = SessionStore(data_dir)
+    lap_store = LapStore(data_dir)
+    calls = _count_grouped_reads(lap_store, monkeypatch)
+
+    first = build_review_payload(store, lap_store, data_dir=data_dir)
+    assert first["summary"]["raw_laps"] == 1
+    assert calls["n"] == 1
+
+    lap_store.append_lap(_lap_row("s1", 2, 95_200))
+    after_lap = build_review_payload(store, lap_store, data_dir=data_dir)
+    assert calls["n"] == 2
+    assert after_lap["summary"]["raw_laps"] == 2
+
+    store.start_session(track="Spa", car="BMW M4 GT3", notes="new")
+    after_session = build_review_payload(
+        store, lap_store, data_dir=data_dir, hide_empty=False
+    )
+    assert calls["n"] == 3
+    assert after_session["summary"]["total_sessions"] == 2
+    assert any(s["track"] == "Spa" for s in after_session["sessions"])
+
+
+def test_open_session_overlay_rebuilds_review_cache(
+    tmp_path: Path, monkeypatch
+) -> None:
+    data_dir = tmp_path / "sessions"
+    store = SessionStore(data_dir)
+    lap_store = LapStore(data_dir)
+    store.ensure()
+    lap_store.ensure()
+    started = store.start_session(track="Monza", car="Ferrari 488 GT3", notes="live")
+    calls = _count_grouped_reads(lap_store, monkeypatch)
+
+    first = build_review_payload(
+        store, lap_store, data_dir=data_dir, hide_empty=False
+    )
+    assert calls["n"] == 1
+    assert first["sessions"][0]["notes"] == "live"
+
+    with store._lock:
+        store._open[started["session_id"]]["notes"] = "edited live"
+    updated = build_review_payload(
+        store, lap_store, data_dir=data_dir, hide_empty=False
+    )
+    assert calls["n"] == 2
+    assert updated["sessions"][0]["notes"] == "edited live"
