@@ -25,11 +25,11 @@ OPPOSITION_CODES = frozenset(code for code, _label in OPPOSITION_LEVELS)
 OPPOSITION_LABELS = {code: label for code, label in OPPOSITION_LEVELS}
 
 GRID_MIN = 1
-GRID_MAX = 24
+GRID_MAX = 16
 FINISH_MIN = 0
-FINISH_MAX = 24
+FINISH_MAX = 16
 GRID_SIZE_MIN = 1
-GRID_SIZE_MAX = 30
+GRID_SIZE_MAX = 16
 
 RACE_RESULT_FIELDS = (
     "opposition",
@@ -94,14 +94,14 @@ def _normalize_int_in_range(
 
 
 def normalize_grid_size(value: Any) -> str:
-    """Return grid size ``1``–``30`` as a string, or ``\"\"`` when blank."""
+    """Return grid size ``1``–``16`` as a string, or ``\"\"`` when blank."""
     return _normalize_int_in_range(
         value, field="grid_size", minimum=GRID_SIZE_MIN, maximum=GRID_SIZE_MAX
     )
 
 
 def position_cap(grid_size: Any) -> int:
-    """Highest legal grid/finish place. Size wins when set; else the default 24."""
+    """Highest legal grid/finish place. Size wins when set; else the default 16."""
     size = str(grid_size or "").strip()
     if size.isdigit():
         number = int(size)
@@ -113,8 +113,8 @@ def position_cap(grid_size: Any) -> int:
 def normalize_grid_position(value: Any, *, grid_size: Any = "") -> str:
     """Return starting grid as a string, or ``\"\"`` when blank.
 
-    Without a grid size the cap is 24. With a size, the cap is that size
-    (up to 30).
+    Without a grid size the cap is 16. With a size, the cap is that size
+    (up to 16).
     """
     return _normalize_int_in_range(
         value,

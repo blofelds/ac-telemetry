@@ -173,10 +173,10 @@ RACE_RESULT_JS = r"""
       ["hu", "Human"],
     ];
     const GRID_MIN = 1;
-    const GRID_MAX = 24;
+    const GRID_MAX = 16;
     const FINISH_MIN = 0;
     const GRID_SIZE_MIN = 1;
-    const GRID_SIZE_MAX = 30;
+    const GRID_SIZE_MAX = 16;
     let currentSessionType = null;
     let oppositionCode = "";
     let gridValue = null;
