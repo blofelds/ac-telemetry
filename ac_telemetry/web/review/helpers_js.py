@@ -94,6 +94,12 @@ REVIEW_HELPERS_JS = r"""
     return id ? id.slice(0, 4) : "----";
   }
 
+  function renderRaceResultLine(session) {
+    const line = session && session.race_result ? String(session.race_result) : "";
+    if (!line) return "";
+    return '<div class="session-race-result">' + escapeHtml(line) + "</div>";
+  }
+
   function renderSessionHash(session) {
     const s = session || {};
     const id = String(s.session_id || s.id || "");
@@ -139,6 +145,7 @@ REVIEW_HELPERS_JS = r"""
     renderGtBadge,
     sessionHash4,
     renderSessionHash,
+    renderRaceResultLine,
     syncThemeButton,
     toggleTheme,
   });

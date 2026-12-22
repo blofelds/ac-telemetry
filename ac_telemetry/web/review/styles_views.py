@@ -184,6 +184,14 @@ REVIEW_VIEWS_CSS = """
       overflow-wrap: anywhere;
       white-space: pre-line;
     }
+    .session-race-result {
+      font-size: 12px;
+      color: var(--text-muted);
+      min-width: 0;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+      margin-top: 2px;
+    }
     .hover-strip .hover-note {
       min-width: 0;
       max-width: 100%;

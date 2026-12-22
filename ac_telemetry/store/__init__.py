@@ -26,6 +26,11 @@ from ac_telemetry.store.laps import (
     LapStore,
     normalize_session_type,
 )
+from ac_telemetry.store.race_result import (
+    RaceResultError,
+    apply_race_result,
+    format_race_result_line,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -36,10 +41,12 @@ __all__ = [
     "SESSION_TYPE_PRACTICE",
     "SESSION_TYPE_RACE",
     "SESSION_TYPE_TECHNIQUE",
+    "RaceResultError",
     "SessionConflict",
     "SessionNotFound",
     "SessionStore",
     "distinct_recent_values",
+    "format_race_result_line",
     "normalize_session_type",
 ]
 
@@ -61,6 +68,10 @@ SESSION_FIELDS = [
     "errors",
     "avg_fps",
     "status",
+    "opposition",
+    "grid_position",
+    "finish_position",
+    "grid_size",
 ]
 
 
@@ -171,6 +182,9 @@ class SessionStore:
         race: bool | None = None,
         session_type: str = "",
         stats: CaptureStats | None = None,
+        opposition: Any = None,
+        grid_position: Any = None,
+        grid_size: Any = None,
     ) -> dict:
         """Create a running session from phone/API metadata."""
         self.ensure()
@@ -189,6 +203,13 @@ class SessionStore:
                 notes=(notes or "").strip(),
                 session_type=normalize_session_type(session_type, race=race),
                 status="running",
+            )
+            apply_race_result(
+                row,
+                opposition="" if opposition is None else opposition,
+                grid_position="" if grid_position is None else grid_position,
+                grid_size="" if grid_size is None else grid_size,
+                allow_finish=False,
             )
             if stats is not None:
                 self._apply_capture_snapshot(row, stats, ending=False)
@@ -209,13 +230,24 @@ class SessionStore:
         track: str | None = None,
         car: str | None = None,
         notes: str | None = None,
+        opposition: Any = None,
+        grid_position: Any = None,
+        grid_size: Any = None,
     ) -> dict:
         """Update metadata on a running session and append a CSV row (last wins).
 
-        Only ``track`` / ``car`` / ``notes`` may change. Omitted kwargs (``None``)
-        leave the existing value alone; provided strings are stripped.
+        Omitted kwargs (``None``) leave the existing value alone. Race fields
+        are ignored (stored blank) unless the running session is a race.
+        Finish is not writable here — only on end.
         """
-        if track is None and car is None and notes is None:
+        if (
+            track is None
+            and car is None
+            and notes is None
+            and opposition is None
+            and grid_position is None
+            and grid_size is None
+        ):
             row = self.get_session(session_id)
             if row is None:
                 raise SessionNotFound(f"Unknown session: {session_id}")
@@ -225,7 +257,17 @@ class SessionStore:
             row = self._open.get(session_id)
             if row is None:
                 raise SessionNotFound(f"No running session: {session_id}")
-            self._apply_metadata(row, track=track, car=car, notes=notes)
+            updated = dict(row)
+            self._apply_metadata(updated, track=track, car=car, notes=notes)
+            apply_race_result(
+                updated,
+                opposition=opposition,
+                grid_position=grid_position,
+                grid_size=grid_size,
+                allow_finish=False,
+            )
+            row.clear()
+            row.update(updated)
             self._append(row)
         logger.info(
             "Session updated id=%s track=%r car=%r",
@@ -243,16 +285,23 @@ class SessionStore:
         car: str | None = None,
         notes: str | None = None,
         stats: CaptureStats | None = None,
+        opposition: Any = None,
+        grid_position: Any = None,
+        finish_position: Any = None,
+        grid_size: Any = None,
     ) -> dict:
         """Mark a session stopped and append the final CSV row.
 
         Optional ``track`` / ``car`` / ``notes`` flush phone edits made after
-        start onto the stopped row (last-row-wins).
+        start onto the stopped row (last-row-wins). Race opposition/grid may
+        also flush here; finish is recorded only on this end path.
         """
         self.ensure()
         with self._lock:
-            row = self._open.pop(session_id, None)
-            if row is None:
+            live = self._open.get(session_id)
+            if live is not None:
+                row = live
+            else:
                 # Recover from process restart: load last known row from CSV.
                 row = self._lookup_unlocked(session_id)
                 if row is None:
@@ -260,9 +309,22 @@ class SessionStore:
                 if row.get("status") == "stopped" and row.get("ended_at"):
                     raise SessionConflict(f"Session {session_id} already ended")
                 row = dict(row)
-            self._apply_metadata(row, track=track, car=car, notes=notes)
-            row["ended_at"] = _utc_now_iso()
-            row["status"] = "stopped"
+            updated = dict(row)
+            self._apply_metadata(updated, track=track, car=car, notes=notes)
+            apply_race_result(
+                updated,
+                opposition=opposition,
+                grid_position=grid_position,
+                finish_position=finish_position,
+                grid_size=grid_size,
+                allow_finish=True,
+            )
+            updated["ended_at"] = _utc_now_iso()
+            updated["status"] = "stopped"
+            if live is not None:
+                self._open.pop(session_id, None)
+            row.clear()
+            row.update(updated)
             if stats is not None:
                 self._apply_capture_snapshot(row, stats, ending=True)
             self._append(row)
@@ -276,6 +338,10 @@ class SessionStore:
         car: str | None = None,
         notes: str | None = None,
         stats: CaptureStats | None = None,
+        opposition: Any = None,
+        grid_position: Any = None,
+        finish_position: Any = None,
+        grid_size: Any = None,
     ) -> dict:
         current = self.current_session()
         if current is None:
@@ -286,6 +352,10 @@ class SessionStore:
             car=car,
             notes=notes,
             stats=stats,
+            opposition=opposition,
+            grid_position=grid_position,
+            finish_position=finish_position,
+            grid_size=grid_size,
         )
 
     @staticmethod

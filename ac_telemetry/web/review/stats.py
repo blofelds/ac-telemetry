@@ -11,6 +11,7 @@ from ac_telemetry.store import (
     SESSION_TYPE_PRACTICE,
     SESSION_TYPE_RACE,
     SESSION_TYPE_TECHNIQUE,
+    format_race_result_line,
 )
 from ac_telemetry.web.session_title import _TZ as DISPLAY_TZ, _parse_started_at
 
@@ -220,6 +221,17 @@ def enrich_session(
         "raw_session_type": str(session_row.get("session_type") or "").strip(),
         "effective_type": effective_type,
         "is_legacy_blank_type": is_legacy_blank,
+        "opposition": str(session_row.get("opposition") or "").strip(),
+        "grid_position": str(session_row.get("grid_position") or "").strip(),
+        "finish_position": str(session_row.get("finish_position") or "").strip(),
+        "grid_size": str(session_row.get("grid_size") or "").strip(),
+        "race_result": format_race_result_line(
+            session_type=session_row.get("session_type"),
+            opposition=session_row.get("opposition"),
+            grid_position=session_row.get("grid_position"),
+            finish_position=session_row.get("finish_position"),
+            grid_size=session_row.get("grid_size"),
+        ),
         "gt_confirmed": bool(gt_confirmed),
         "laps": laps_out,
         "visible_laps": visible_laps,

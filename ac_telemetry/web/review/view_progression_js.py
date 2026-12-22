@@ -30,6 +30,7 @@ REVIEW_PROGRESSION_JS = r"""
     const iqrText = inspected.iqr_ms != null ? (inspected.iqr_ms / 1000).toFixed(3) + "s" : "--";
     const lapsHtml = renderSessionLapsHtml(inspected, state, helpers);
     return (
+      helpers.renderRaceResultLine(inspected) +
       '<div class="detail-stats">' +
         '<div class="detail-stat"><div class="k">Best</div><div class="v best">' + esc(inspected.best_time) + "</div></div>" +
         '<div class="detail-stat"><div class="k">Median</div><div class="v">' + esc(inspected.median_time) + "</div></div>" +
@@ -105,6 +106,7 @@ REVIEW_PROGRESSION_JS = r"""
                 helpers.renderSessionHash(s) +
               "</div>" +
               '<div class="session-item-notes">' + esc(s.notes || "No session notes") + "</div>" +
+              helpers.renderRaceResultLine(s) +
             "</div>" +
             '<div class="pb-cell" style="font-size:12.5px">' + esc(s.best_time) + "</div>" +
             "</button>" +
