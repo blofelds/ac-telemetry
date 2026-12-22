@@ -129,6 +129,39 @@ class LapStore:
         rows.reverse()
         return rows[:limit]
 
+    def laps_grouped_by_session(
+        self,
+        *,
+        per_session_limit: int = 500,
+        gt_notes: frozenset[str] | set[str] | None = None,
+    ) -> tuple[dict[str, list[dict[str, Any]]], set[str]]:
+        """Read ``laps.csv`` once and group chronological laps by session.
+
+        Each session keeps at most the newest ``per_session_limit`` laps, still
+        oldest-first. GT-confirm ids are collected from every lap note, including
+        rows dropped by that cap, so review badges match a full-file scan.
+        """
+        self.ensure()
+        limit = max(1, min(int(per_session_limit), 500))
+        wanted = gt_notes or frozenset({"gt_confirmed", "gt_double"})
+        grouped: dict[str, list[dict[str, Any]]] = {}
+        gt_ids: set[str] = set()
+        with self._lock:
+            with self.path.open(encoding="utf-8") as fh:
+                for row in csv.DictReader(fh):
+                    sid = str(row.get("session_id") or "").strip()
+                    if not sid:
+                        continue
+                    grouped.setdefault(sid, []).append(row)
+                    if sid not in gt_ids:
+                        note = str(row.get("note") or "").strip()
+                        if note in wanted:
+                            gt_ids.add(sid)
+        for sid, rows in grouped.items():
+            if len(rows) > limit:
+                grouped[sid] = rows[-limit:]
+        return grouped, gt_ids
+
     @staticmethod
     def _lap_ms(row: dict[str, Any]) -> int | None:
         raw = row.get("lap_time_ms")
