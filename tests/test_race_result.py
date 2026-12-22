@@ -384,7 +384,8 @@ def test_race_api_caps_places_when_grid_size_is_set(tmp_path: Path) -> None:
 def test_phone_html_has_opposition_slider_and_steppers() -> None:
     assert ">Opposition</label>" in STATUS_HTML or "for=\"opposition-slider\">Opposition" in STATUS_HTML
     assert 'id="opposition-slider"' in STATUS_HTML
-    assert 'min="-1"' in STATUS_HTML
+    assert 'min="0"' in STATUS_HTML
+    assert 'min="-1"' not in STATUS_HTML
     assert 'max="6"' in STATUS_HTML
     assert "Very Easy" in STATUS_HTML
     assert "Very Hard" in STATUS_HTML
@@ -393,9 +394,13 @@ def test_phone_html_has_opposition_slider_and_steppers() -> None:
     assert 'id="grid-position"' in STATUS_HTML
     assert 'id="grid-size"' in STATUS_HTML
     assert "Grid size" in STATUS_HTML
-    assert "grid-size-clear" in STATUS_HTML
+    assert "opposition-clear" not in STATUS_HTML
+    assert "grid-size-clear" not in STATUS_HTML
+    assert "grid-picker-clear" not in STATUS_HTML
     assert 'id="finish-position"' in STATUS_HTML
     assert "0 (DNF)" in STATUS_HTML
+    assert "DEFAULT_FINISH = 0" in STATUS_HTML
+    assert "GRID_SIZE_MAX = 16" in STATUS_HTML
     assert "raceStartPayload" in STATUS_HTML
     assert "raceEndPayload" in STATUS_HTML
     assert "onRaceSessionRendered" in STATUS_HTML
