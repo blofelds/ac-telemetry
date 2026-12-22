@@ -264,20 +264,24 @@ def test_appended_session_or_lap_rebuilds_review_cache(
     _write_csv(
         data_dir / "laps.csv",
         LAP_FIELDS,
-        [_lap_row("s1", 1, 95_000)],
+        [
+            _lap_row("s1", 1, 95_000),
+            _lap_row("s1", 2, 95_200),
+            _lap_row("s1", 3, 95_100),
+        ],
     )
     store = SessionStore(data_dir)
     lap_store = LapStore(data_dir)
     calls = _count_grouped_reads(lap_store, monkeypatch)
 
     first = build_review_payload(store, lap_store, data_dir=data_dir)
-    assert first["summary"]["raw_laps"] == 1
+    assert first["summary"]["raw_laps"] == 3
     assert calls["n"] == 1
 
-    lap_store.append_lap(_lap_row("s1", 2, 95_200))
+    lap_store.append_lap(_lap_row("s1", 4, 95_050))
     after_lap = build_review_payload(store, lap_store, data_dir=data_dir)
     assert calls["n"] == 2
-    assert after_lap["summary"]["raw_laps"] == 2
+    assert after_lap["summary"]["raw_laps"] == 4
 
     store.start_session(track="Spa", car="BMW M4 GT3", notes="new")
     after_session = build_review_payload(
