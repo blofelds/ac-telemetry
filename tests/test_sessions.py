@@ -175,6 +175,8 @@ def test_status_html_end_session_driven_laps_prompt() -> None:
     assert 'isFinish && n === 0 ? "0 DNF"' in picker
     assert "isDriven && n === 0" not in picker
     assert "0 DNF" not in picker.split("isFinish && n === 0", 1)[0]
+    # Overflow keeps the previous offset; opening must show the low lap numbers.
+    assert "cells.scrollTop = 0" in picker
     # 0–99 is taller than a phone; cap the shared cell grid so 0 stays on screen.
     cells_css = STATUS_HTML.split(".grid-picker-cells {", 1)[1].split("}", 1)[0]
     assert "repeat(6, minmax(0, 1fr))" in cells_css
