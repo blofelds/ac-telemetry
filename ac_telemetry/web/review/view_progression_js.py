@@ -28,7 +28,6 @@ REVIEW_PROGRESSION_JS = r"""
   function renderSessionDetailHtml(inspected, state, helpers) {
     const lapsHtml = renderSessionLapsHtml(inspected, state, helpers);
     return (
-      helpers.renderRaceResultLine(inspected) +
       '<div class="muted" style="font-size:11.5px;margin-bottom:5px">' +
         "Laps (" + inspected.visible_lap_count + " shown" +
         (state.trimOutliers && inspected.outlier_count > 0 ? ", " + inspected.outlier_count + " >107% trimmed" : "") +

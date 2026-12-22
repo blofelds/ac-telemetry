@@ -450,5 +450,5 @@ def test_review_payload_and_views_include_race_result() -> None:
     assert "renderRaceResultLine" in REVIEW_HELPERS_JS
     assert "helpers.renderRaceResultLine(s)" in REVIEW_OVERVIEW_JS
     assert "helpers.renderRaceResultLine(s)" in REVIEW_PROGRESSION_JS
-    assert "helpers.renderRaceResultLine(inspected)" in REVIEW_PROGRESSION_JS
+    assert "helpers.renderRaceResultLine(inspected)" not in REVIEW_PROGRESSION_JS
     assert "helpers.renderRaceResultLine(s)" in REVIEW_STINTS_JS
