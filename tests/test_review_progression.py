@@ -17,12 +17,26 @@ def test_pace_progression_view_registered_with_axes_legend_and_detail() -> None:
         "Lap Time (m:ss)",
         "Session Date & Type (P / R)",
         "Sessions in Progression",
-        "IQR Spread",
         "selectInspectedSession",
-        'class="detail-stats"',
+        'class="session-item-metrics"',
         'class="lap-list"',
     ):
         assert marker in REVIEW_PROGRESSION_JS
+    # Session rows show Best, Median, and IQR with the same light metric labels.
+    row_metrics = REVIEW_PROGRESSION_JS[
+        REVIEW_PROGRESSION_JS.index('class="session-item-metrics"') :
+        REVIEW_PROGRESSION_JS.index('class="session-detail-popunder"')
+    ]
+    assert row_metrics.index('m-label">Best') < row_metrics.index('m-label">Median')
+    assert row_metrics.index('m-label">Median') < row_metrics.index('m-label">IQR')
+    assert "s.iqr_ms" in REVIEW_PROGRESSION_JS
+    # Pop-under keeps the lap list; it does not repeat pace stats or the race result line.
+    assert "IQR Spread" not in REVIEW_PROGRESSION_JS
+    assert 'class="detail-stats"' not in REVIEW_PROGRESSION_JS
+    assert ".detail-stats {" not in REVIEW_VIEWS_CSS
+    assert ".detail-stat {" not in REVIEW_VIEWS_CSS
+    assert "helpers.renderRaceResultLine(s)" in REVIEW_PROGRESSION_JS
+    assert "helpers.renderRaceResultLine(inspected)" not in REVIEW_PROGRESSION_JS
     assert "Session Detail" not in REVIEW_PROGRESSION_JS
     assert 'class="session-detail-notes"' not in REVIEW_PROGRESSION_JS
     assert "tire" not in REVIEW_PROGRESSION_JS.lower()

@@ -249,11 +249,6 @@ REVIEW_VIEWS_CSS = """
     }
     .chip-btn.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
     .chip-dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; }
-    .detail-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; font-variant-numeric: tabular-nums; }
-    .detail-stat { background: var(--surface-muted); border-radius: 6px; padding: 6px 8px; }
-    .detail-stat .k { font-size: 10px; color: var(--text-muted); text-transform: uppercase; }
-    .detail-stat .v { font-size: 13px; font-weight: 600; color: var(--text); margin-top: 2px; }
-    .detail-stat .v.best { color: var(--green); font-weight: 700; }
     /* Full lap list — no inner scroll window; page scrolls instead. */
     .lap-list { display: flex; flex-direction: column; gap: 4px; font-variant-numeric: tabular-nums; }
     .lap-row {

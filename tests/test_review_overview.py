@@ -22,4 +22,13 @@ def test_overview_view_registered_with_kpis_leaderboard_and_recent_sessions() ->
         "drillIntoCombo",
     ):
         assert marker in REVIEW_OVERVIEW_JS
+    # Recent session rows show Best, Median, IQR, then Laps.
+    recent_metrics = REVIEW_OVERVIEW_JS[
+        REVIEW_OVERVIEW_JS.index('class="session-item-metrics"') :
+        REVIEW_OVERVIEW_JS.index('id="recent-sessions"')
+    ]
+    assert recent_metrics.index('m-label">Best') < recent_metrics.index('m-label">Median')
+    assert recent_metrics.index('m-label">Median') < recent_metrics.index('m-label">IQR')
+    assert recent_metrics.index('m-label">IQR') < recent_metrics.index('m-label">Laps')
+    assert "s.iqr_ms" in REVIEW_OVERVIEW_JS
     assert "tire" not in REVIEW_OVERVIEW_JS.lower()

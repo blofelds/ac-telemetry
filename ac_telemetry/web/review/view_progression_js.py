@@ -26,16 +26,8 @@ REVIEW_PROGRESSION_JS = r"""
   }
 
   function renderSessionDetailHtml(inspected, state, helpers) {
-    const esc = helpers.escapeHtml;
-    const iqrText = inspected.iqr_ms != null ? (inspected.iqr_ms / 1000).toFixed(3) + "s" : "--";
     const lapsHtml = renderSessionLapsHtml(inspected, state, helpers);
     return (
-      helpers.renderRaceResultLine(inspected) +
-      '<div class="detail-stats">' +
-        '<div class="detail-stat"><div class="k">Best</div><div class="v best">' + esc(inspected.best_time) + "</div></div>" +
-        '<div class="detail-stat"><div class="k">Median</div><div class="v">' + esc(inspected.median_time) + "</div></div>" +
-        '<div class="detail-stat"><div class="k">IQR Spread</div><div class="v">' + esc(iqrText) + "</div></div>" +
-      "</div>" +
       '<div class="muted" style="font-size:11.5px;margin-bottom:5px">' +
         "Laps (" + inspected.visible_lap_count + " shown" +
         (state.trimOutliers && inspected.outlier_count > 0 ? ", " + inspected.outlier_count + " >107% trimmed" : "") +
@@ -86,6 +78,7 @@ REVIEW_PROGRESSION_JS = r"""
       .map((s, idx) => {
         const expanded = inspected && inspected.session_id === s.session_id;
         const detailId = "prog-session-detail-" + idx;
+        const iqrText = s.iqr_ms != null ? (s.iqr_ms / 1000).toFixed(3) + "s" : "--";
         const btnStyle = expanded
           ? "border-color:var(--accent);background:var(--accent-soft)"
           : "";
@@ -108,7 +101,22 @@ REVIEW_PROGRESSION_JS = r"""
               '<div class="session-item-notes">' + esc(s.notes || "No session notes") + "</div>" +
               helpers.renderRaceResultLine(s) +
             "</div>" +
-            '<div class="pb-cell" style="font-size:12.5px">' + esc(s.best_time) + "</div>" +
+            '<div class="session-item-metrics">' +
+              '<div class="metric-col">' +
+                '<div class="m-label">Best</div>' +
+                '<div class="m-val' + (s.best_ms != null ? " best" : "") + '">' +
+                  esc(s.best_time) +
+                "</div>" +
+              "</div>" +
+              '<div class="metric-col">' +
+                '<div class="m-label">Median</div>' +
+                '<div class="m-val">' + esc(s.median_time) + "</div>" +
+              "</div>" +
+              '<div class="metric-col">' +
+                '<div class="m-label">IQR</div>' +
+                '<div class="m-val">' + esc(iqrText) + "</div>" +
+              "</div>" +
+            "</div>" +
             "</button>" +
             '<div id="' + detailId + '" class="session-detail-popunder" role="region"' +
             ' aria-label="Session detail"' +
