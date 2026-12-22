@@ -54,7 +54,7 @@ ac-telemetry --backend mock
 3. For a **Race**, set **Opposition**, **Starting grid** (1–16), and **Grid size** (1–16 cars). Those three start from the previous session (same history prefill as track and car) and stay editable until End.
 4. With `detect.lap_time.reader: mock`, a synthetic lap appears every ~45s.
 5. Check `data/sessions/laps.csv` and `GET /api/laps`.
-6. **End session** when done. Race end asks for **Finishing position** (`0` = DNF, the default).
+6. **End session** when done. **Driven laps** uses the same minus/plus stepper as the race places; tap the number to pick `0`–`99`. It starts from the recorded stint count. Race end also asks for **Finishing position** (`0` = DNF, the default).
 
 For faster mock laps while testing, set `detect.lap_time.mock_interval_seconds: 5` in YAML.
 
