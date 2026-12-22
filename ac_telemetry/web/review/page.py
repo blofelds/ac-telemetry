@@ -96,7 +96,7 @@ __REVIEW_CSS__
 
           <label class="chk-label" for="toggle-empty">
             <input type="checkbox" id="toggle-empty" checked />
-            <span>Hide 0-lap sessions</span>
+            <span>Hide sessions with fewer than 3 laps</span>
             <span class="muted" id="empty-meta"></span>
           </label>
         </div>
