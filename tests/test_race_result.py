@@ -392,6 +392,8 @@ def test_phone_html_has_opposition_slider_and_steppers() -> None:
     assert "Alien" in STATUS_HTML
     assert "Human" in STATUS_HTML
     assert 'id="grid-position"' in STATUS_HTML
+    assert 'for="grid-position">Grid position' in STATUS_HTML
+    assert 'for="grid-position">Starting grid' not in STATUS_HTML
     assert 'id="grid-size"' in STATUS_HTML
     assert "Grid size" in STATUS_HTML
     assert "opposition-clear" not in STATUS_HTML
