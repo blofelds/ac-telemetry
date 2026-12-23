@@ -16,6 +16,11 @@ def test_pace_progression_view_registered_with_axes_legend_and_detail() -> None:
         "Session Best",
         "Lap Time (m:ss)",
         "Session Date & Type (P / R)",
+        "Grid and finish place",
+        "Race sessions only · P1 at the top · practice sessions omitted",
+        'id="prog-finish-chart"',
+        "mountInteractivePlacePlot",
+        "Race session & grid size",
         "Sessions in Progression",
         "selectInspectedSession",
         'class="session-item-metrics"',
@@ -40,6 +45,22 @@ def test_pace_progression_view_registered_with_axes_legend_and_detail() -> None:
     assert "Session Detail" not in REVIEW_PROGRESSION_JS
     assert 'class="session-detail-notes"' not in REVIEW_PROGRESSION_JS
     assert "tire" not in REVIEW_PROGRESSION_JS.lower()
+    # Finish chart sits under the lap-time chart and above Sessions in Progression.
+    assert REVIEW_PROGRESSION_JS.index('id="prog-chart"') < REVIEW_PROGRESSION_JS.index(
+        'id="prog-finish-chart"'
+    )
+    assert REVIEW_PROGRESSION_JS.index('id="prog-finish-chart"') < REVIEW_PROGRESSION_JS.index(
+        "Sessions in Progression"
+    )
+    # Race sessions only; DNF has no finish point; grid size is on the x labels.
+    assert 's.effective_type === "r"' in REVIEW_PROGRESSION_JS
+    assert "finishVals.push(dnf ? null : finish)" in REVIEW_PROGRESSION_JS
+    assert '" · " + size + " cars"' in REVIEW_PROGRESSION_JS
+    assert "yMax: placeMax" in REVIEW_PROGRESSION_JS
+    assert 'data-view="race-results"' not in REVIEW_HTML
+    assert 'id="filter-grid"' not in REVIEW_HTML
+    assert 'id="filter-size"' not in REVIEW_HTML
+    assert 'id="filter-finish"' not in REVIEW_HTML
 
 
 def test_progression_session_detail_is_popunder_with_aria_toggle() -> None:

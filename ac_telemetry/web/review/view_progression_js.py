@@ -161,6 +161,16 @@ REVIEW_PROGRESSION_JS = r"""
         "</div>" +
 
         '<div class="card">' +
+          '<div class="sec-head">' +
+            "<div>" +
+              '<div class="sec-title">Grid and finish place</div>' +
+              '<div class="sec-sub">Race sessions only · P1 at the top · practice sessions omitted</div>' +
+            "</div>" +
+          "</div>" +
+          '<div id="prog-finish-chart"></div>' +
+        "</div>" +
+
+        '<div class="card">' +
           '<div class="sec-title" style="font-size:13.5px;margin-bottom:8px">' +
             "Sessions in Progression (" + comboSessions.length + ")" +
           "</div>" +
@@ -214,6 +224,68 @@ REVIEW_PROGRESSION_JS = r"""
       },
       helpers
     );
+
+    const finishHost = root.querySelector("#prog-finish-chart");
+    const raceSessions = comboSessions.filter((s) => s.effective_type === "r");
+    if (!raceSessions.length) {
+      finishHost.innerHTML =
+        '<div class="muted" style="font-size:12.5px">No race sessions in this progression.</div>';
+    } else {
+      function parsePlace(value) {
+        const raw = String(value == null ? "" : value).trim();
+        if (!/^[0-9]+$/.test(raw)) return null;
+        return Number(raw);
+      }
+      const finishCategories = [];
+      const gridVals = [];
+      const finishVals = [];
+      const dnfFlags = [];
+      const finishMeta = [];
+      const captionParts = [];
+      let placeMax = 1;
+      raceSessions.forEach((s) => {
+        const grid = parsePlace(s.grid_position);
+        const finishRaw = parsePlace(s.finish_position);
+        const size = parsePlace(s.grid_size);
+        const dnf = finishRaw === 0;
+        const finish = finishRaw != null && finishRaw > 0 ? finishRaw : null;
+        if (size != null) placeMax = Math.max(placeMax, size);
+        if (grid != null) placeMax = Math.max(placeMax, grid);
+        if (finish != null) placeMax = Math.max(placeMax, finish);
+        finishCategories.push(
+          s.date_label + (size != null ? " · " + size + " cars" : "")
+        );
+        gridVals.push(grid);
+        finishVals.push(dnf ? null : finish);
+        dnfFlags.push(dnf);
+        finishMeta.push(s.notes || "No session notes");
+        captionParts.push(
+          s.date_label + (s.race_result ? " " + s.race_result : dnf ? " DNF" : "")
+        );
+      });
+      if (placeMax < 2) placeMax = 16;
+
+      window.REVIEW_SVG.mountInteractivePlacePlot(
+        finishHost,
+        {
+          categories: finishCategories,
+          gridValues: gridVals,
+          finishValues: finishVals,
+          dnfFlags: dnfFlags,
+          yMax: placeMax,
+          yAxisLabel: "Place",
+          xAxisLabel: "Race session & grid size",
+          categoryMeta: finishMeta,
+          caption: captionParts.join(" · "),
+          emptyHint: "Hover a race to read grid, finish, and notes.",
+          onSelectCategory: (idx) => {
+            const target = raceSessions[idx];
+            if (target) helpers.selectInspectedSession(target.session_id);
+          },
+        },
+        helpers
+      );
+    }
 
     root.querySelectorAll("#prog-combo-chips button[data-track]").forEach((btn) => {
       btn.addEventListener("click", () => {
