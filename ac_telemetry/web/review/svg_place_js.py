@@ -37,8 +37,10 @@ REVIEW_SVG_PLACE_JS = r"""
     const isPhone = window.innerWidth <= 520;
     // Phone viewBox stays near CSS pixels so axis labels remain readable.
     const width = isPhone ? 380 : 760;
-    const height = isPhone ? 260 : 275;
-    const padL = isPhone ? 42 : 52, padR = isPhone ? 36 : 58, padT = 16, padB = 46;
+    const height = isPhone ? 274 : 275;
+    const padL = isPhone ? 42 : 52, padR = isPhone ? 36 : 58, padT = 16;
+    // Two-line phone ticks keep "12 cars" from colliding with the next date.
+    const padB = isPhone ? 60 : 46;
     const plotW = width - padL - padR;
     const plotH = height - padT - padB;
     const placeMax = Math.max(2, Number(yMax) || 16);
@@ -102,10 +104,19 @@ REVIEW_SVG_PLACE_JS = r"""
     categories.forEach((cat, i) => {
       if (i % xStep !== 0 && i !== categories.length - 1) return;
       const anchor = i === 0 ? "start" : i === categories.length - 1 ? "end" : "middle";
-      svg.appendChild(svgEl("text", {
-        x: xFor(i).toFixed(1), y: padT + plotH + 16,
+      const x = xFor(i).toFixed(1);
+      const label = svgEl("text", {
+        x, y: padT + plotH + 14,
         "text-anchor": anchor, "font-size": isPhone ? 10 : 10.5, fill: palette.textMuted,
-      }, cat));
+      });
+      const parts = String(cat).split(" · ");
+      if (isPhone && parts.length > 1) {
+        label.appendChild(svgEl("tspan", { x, dy: 0 }, parts[0]));
+        label.appendChild(svgEl("tspan", { x, dy: 12 }, parts.slice(1).join(" · ")));
+      } else {
+        label.textContent = cat;
+      }
+      svg.appendChild(label);
     });
 
     function appendSeriesPath(values, color) {
