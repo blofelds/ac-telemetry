@@ -59,7 +59,9 @@ def test_pace_progression_view_registered_with_axes_legend_and_detail() -> None:
     assert "yMax: placeMax" in REVIEW_PROGRESSION_JS
     assert "activeIndex: raceSessions.findIndex" in REVIEW_PROGRESSION_JS
     assert "Tap a race to read grid, finish, and notes." in REVIEW_PROGRESSION_JS
-    assert 'data-view="race-results"' not in REVIEW_HTML
+    # Finish chart stays on Pace Progression; it does not add filter-bar controls.
+    assert "Grid and finish place" in REVIEW_PROGRESSION_JS
+    assert "renderRaceResultsView" not in REVIEW_PROGRESSION_JS
     assert 'id="filter-grid"' not in REVIEW_HTML
     assert 'id="filter-size"' not in REVIEW_HTML
     assert 'id="filter-finish"' not in REVIEW_HTML
