@@ -42,7 +42,7 @@ Candidates as work lands:
 | Run without hardware | [USER_GUIDE.md](USER_GUIDE.md) · mock backend |
 | Pi 2B OpenCV without SIGILL | [TROUBLESHOOTING.md](TROUBLESHOOTING.md) · apt + system-site-packages |
 | Start a session + see laps | `http://<host>:8741/` · [USER_GUIDE.md](USER_GUIDE.md) |
-| Review race grids and finishes | `http://<host>:8741/review` · Race results tab · [USER_GUIDE.md](USER_GUIDE.md) |
+| Review race grids and finishes | `http://<host>:8741/review` · Race results tab · Pace Progression finish chart · [USER_GUIDE.md](USER_GUIDE.md) |
 | List laps via API | `GET /api/laps` · [FEATURES.md](FEATURES.md) |
 | Scrape Prometheus | `GET /metrics` · [FEATURES.md](FEATURES.md) |
 | Calibrate lap ROI | `http://<host>:8741/debug` · [ROI.md](ROI.md) |
@@ -53,6 +53,7 @@ Candidates as work lands:
 
 | Date | Change |
 | --- | --- |
+| 2026-12-23 | Review Pace Progression grid and finish place chart |
 | 2026-12-23 | Review Race results tab with local Grid / Size / Finish chips |
 | 2026-10-01 | Detect dump endpoints: last.json / last_roi.png / last_mask.png checklist |
 | 2026-09-28 | ROI debug helper; `rois.lap_time` / last-lap docs; v4l2 default backend |

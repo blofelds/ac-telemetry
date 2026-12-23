@@ -11,6 +11,7 @@ from ac_telemetry.web.review.styles_base import REVIEW_BASE_CSS
 from ac_telemetry.web.review.styles_views import REVIEW_VIEWS_CSS
 from ac_telemetry.web.review.svg_bar_js import REVIEW_SVG_BAR_JS
 from ac_telemetry.web.review.svg_line_js import REVIEW_SVG_LINE_JS
+from ac_telemetry.web.review.svg_place_js import REVIEW_SVG_PLACE_JS
 from ac_telemetry.web.review.view_activity_js import REVIEW_ACTIVITY_JS
 from ac_telemetry.web.review.view_overview_js import REVIEW_OVERVIEW_JS
 from ac_telemetry.web.review.view_progression_js import REVIEW_PROGRESSION_JS
@@ -151,6 +152,7 @@ __REVIEW_JS__
 _VIEW_SCRIPTS: tuple[str, ...] = (
     REVIEW_OVERVIEW_JS,
     REVIEW_SVG_LINE_JS,
+    REVIEW_SVG_PLACE_JS,
     REVIEW_SVG_BAR_JS,
     REVIEW_PROGRESSION_JS,
     REVIEW_STINTS_JS,
