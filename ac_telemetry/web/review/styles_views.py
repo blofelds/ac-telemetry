@@ -74,6 +74,8 @@ REVIEW_VIEWS_CSS = """
     .pb-cell { font-weight: 700; color: var(--green); }
     .delta-fast { color: var(--green); font-weight: 600; }
     .delta-slow { color: var(--amber); font-weight: 600; }
+    table.review-table td.delta-fast { color: var(--green); font-weight: 600; }
+    table.review-table td.muted { color: var(--text-muted); }
 
     .pill-type {
       display: inline-flex;
@@ -273,6 +275,75 @@ REVIEW_VIEWS_CSS = """
       margin-top: 8px;
     }
 
+    .race-filter-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .race-filter-label {
+      min-width: 52px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .race-date { font-weight: 600; }
+    .race-bar { min-width: 120px; }
+    .race-bar-track {
+      position: relative;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+    }
+    .race-bar-mark {
+      position: absolute;
+      top: 50%;
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      transform: translate(-50%, -50%);
+    }
+    .race-bar-mark.start { background: var(--text-muted); }
+    .race-bar-mark.finish { background: var(--amber); }
+    .race-bar-labels {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 4px;
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+    .race-result-cards {
+      flex-direction: column;
+      gap: 10px;
+    }
+    .race-result-card {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+      text-align: left;
+      font: inherit;
+      color: var(--text);
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      cursor: pointer;
+    }
+    .race-result-card:hover { border-color: var(--accent); }
+    .race-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+    }
+    .race-card-title { font-size: 13px; font-weight: 600; }
+    .race-card-metrics { display: flex; gap: 18px; }
+
     @media (max-width: 820px) {
       .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .two-col { grid-template-columns: minmax(0, 1fr); }
@@ -280,5 +351,7 @@ REVIEW_VIEWS_CSS = """
     @media (max-width: 520px) {
       .session-item { flex-direction: column; align-items: flex-start; }
       .kpi-value { font-size: 18px; }
+      .race-filter-row { align-items: flex-start; }
+      .race-filter-label { width: 100%; }
     }
 """.strip()

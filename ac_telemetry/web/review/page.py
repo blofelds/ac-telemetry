@@ -15,6 +15,7 @@ from ac_telemetry.web.review.view_activity_js import REVIEW_ACTIVITY_JS
 from ac_telemetry.web.review.view_overview_js import REVIEW_OVERVIEW_JS
 from ac_telemetry.web.review.view_progression_js import REVIEW_PROGRESSION_JS
 from ac_telemetry.web.review.view_pvr_js import REVIEW_PVR_JS
+from ac_telemetry.web.review.view_race_results_js import REVIEW_RACE_RESULTS_JS
 from ac_telemetry.web.review.view_stints_js import REVIEW_STINTS_JS
 
 _REVIEW_TEMPLATE = """<!DOCTYPE html>
@@ -121,6 +122,9 @@ __REVIEW_CSS__
       <button type="button" class="view-tab" role="tab" aria-selected="false" data-view="pvr">
         Practice vs Race
       </button>
+      <button type="button" class="view-tab" role="tab" aria-selected="false" data-view="race_results">
+        Race results
+      </button>
       <button type="button" class="view-tab" role="tab" aria-selected="false" data-view="activity">
         Activity
       </button>
@@ -151,6 +155,7 @@ _VIEW_SCRIPTS: tuple[str, ...] = (
     REVIEW_PROGRESSION_JS,
     REVIEW_STINTS_JS,
     REVIEW_PVR_JS,
+    REVIEW_RACE_RESULTS_JS,
     REVIEW_ACTIVITY_JS,
 )
 
