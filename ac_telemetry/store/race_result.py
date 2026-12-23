@@ -206,14 +206,14 @@ def format_race_result_line(
     finish_position: Any = "",
     grid_size: Any = "",
 ) -> str:
-    """Short history line, e.g. ``Opposition: Hard · P4/20 → P2``. Blank parts omitted."""
+    """Short history line, e.g. ``Hard · P4/20 → P2``. Blank parts omitted."""
     if not is_race_session(session_type):
         return ""
     parts: list[str] = []
     code = str(opposition or "").strip().lower()
     label = OPPOSITION_LABELS.get(code)
     if label:
-        parts.append("Opposition: " + label)
+        parts.append(label)
 
     grid = str(grid_position or "").strip()
     finish = str(finish_position or "").strip()

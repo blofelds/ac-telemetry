@@ -86,7 +86,7 @@ def test_format_race_result_line_omits_blanks_and_marks_dnf() -> None:
             grid_position="4",
             finish_position="2",
         )
-        == "Opposition: Hard · P4 → P2"
+        == "Hard · P4 → P2"
     )
     assert (
         format_race_result_line(
@@ -96,7 +96,7 @@ def test_format_race_result_line_omits_blanks_and_marks_dnf() -> None:
             finish_position="2",
             grid_size="16",
         )
-        == "Opposition: Hard · P4/16 → P2"
+        == "Hard · P4/16 → P2"
     )
     assert (
         format_race_result_line(
@@ -114,7 +114,7 @@ def test_format_race_result_line_omits_blanks_and_marks_dnf() -> None:
             grid_position="",
             finish_position="",
         )
-        == "Opposition: Very Hard"
+        == "Very Hard"
     )
     assert (
         format_race_result_line(
@@ -407,6 +407,8 @@ def test_phone_html_has_opposition_slider_and_steppers() -> None:
     assert "raceEndPayload" in STATUS_HTML
     assert "onRaceSessionRendered" in STATUS_HTML
     assert "formatRaceResultLine" in STATUS_HTML
+    assert 'parts.push("Opposition: " + label)' not in STATUS_HTML
+    assert "if (label) parts.push(label);" in STATUS_HTML
     start_block = STATUS_HTML.split('$("btn-start").addEventListener', 1)[1]
     start_body = start_block.split('$("btn-end").addEventListener', 1)[0]
     assert "raceStartPayload()" in start_body
@@ -431,7 +433,8 @@ def test_review_payload_and_views_include_race_result() -> None:
         },
         [],
     )
-    assert enriched["race_result"] == "Opposition: Hard · P4/16 → P2"
+    assert enriched["race_result"] == "Hard · P4/16 → P2"
+    assert "Opposition:" not in enriched["race_result"]
     assert enriched["grid_size"] == "16"
     practice = enrich_session(
         {

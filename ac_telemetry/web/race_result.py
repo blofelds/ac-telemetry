@@ -214,7 +214,7 @@ RACE_RESULT_JS = r"""
       if (s.session_type !== "r") return "";
       const parts = [];
       const label = oppositionLabel(String(s.opposition || "").trim().toLowerCase());
-      if (label) parts.push("Opposition: " + label);
+      if (label) parts.push(label);
       const grid = String(s.grid_position || "").trim();
       const finish = String(s.finish_position || "").trim();
       const size = String(s.grid_size || "").trim();
