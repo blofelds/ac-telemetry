@@ -1,4 +1,4 @@
-"""Tests for the Weekly Activity SVG view and complete 5-view registration."""
+"""Tests for the Weekly Activity SVG view and complete review-view registration."""
 
 from __future__ import annotations
 
@@ -22,12 +22,13 @@ def test_activity_view_registered_with_track_car_toggle_and_type_split() -> None
     assert "tire" not in REVIEW_ACTIVITY_JS.lower()
 
 
-def test_all_five_review_views_registered_in_final_html() -> None:
+def test_all_review_views_registered_in_final_html() -> None:
     for fn in (
         "renderOverviewView",
         "renderProgressionView",
         "renderStintComparisonView",
         "renderPracticeVsRaceView",
+        "renderRaceResultsView",
         "renderActivityView",
     ):
         assert fn in REVIEW_HTML
