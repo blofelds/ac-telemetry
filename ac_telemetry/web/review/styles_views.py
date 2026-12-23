@@ -217,6 +217,7 @@ REVIEW_VIEWS_CSS = """
     .legend-item { display: inline-flex; align-items: center; gap: 6px; color: var(--text); }
     .legend-line { width: 14px; height: 2px; display: inline-block; }
     .legend-swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+    .legend-dot { border-radius: 999px; }
     .chart-svg { width: 100%; height: auto; display: block; }
     .hover-strip {
       margin-top: 6px;
