@@ -44,7 +44,7 @@ Honest inventory of what ships now versus what is planned.
 
 - Lap strip (displayed / last recorded / lap # / reader).
 - Session start/end + history + capture status.
-- Race form: Opposition slider, starting-grid stepper, and grid-size stepper, each starting from the previous session when history has values; end sheet finishing position starts at `0` (DNF). History and dossier show e.g. `Opposition: Hard · P4/16 → P2`.
+- Race form: Opposition slider, starting-grid stepper, and grid-size stepper, each starting from the previous session when history has values; end sheet finishing position starts at `0` (DNF). History, dossier, and Review session rows show e.g. `Hard · P4/16 → P2`.
 - End sheet **Driven laps** uses that same stepper and tap-to-pick sheet (`0`–`99`), prefilled from the recorded stint count. Confirm still writes `Driven laps: N` into notes.
 - **Detect** tile (separate from Capture): green `ok` while the loop ticks,
   amber `degraded` when the thread is dead or last tick is stale (~4× detect
