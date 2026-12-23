@@ -103,14 +103,14 @@ RACE_FIELDS_HTML = """
         <input type="range" id="opposition-slider" min="0" max="6" step="1"
                value="0" aria-valuetext="Very Easy" />
       </div>
-      <label for="grid-position">Starting grid</label>
+      <label for="grid-position">Grid position</label>
       <div class="stepper" id="grid-stepper">
         <button type="button" class="stepper-btn" id="grid-minus"
-                aria-label="Decrease starting grid">−</button>
+                aria-label="Decrease grid position">−</button>
         <button type="button" class="stepper-value" id="grid-position"
-                aria-label="Starting grid, tap to pick">1</button>
+                aria-label="Grid position, tap to pick">1</button>
         <button type="button" class="stepper-btn" id="grid-plus"
-                aria-label="Increase starting grid">+</button>
+                aria-label="Increase grid position">+</button>
       </div>
       <label for="grid-size">Grid size</label>
       <div class="stepper" id="grid-size-stepper">
