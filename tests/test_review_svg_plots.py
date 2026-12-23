@@ -22,6 +22,9 @@ def test_inline_svg_primitives_embedded_without_external_chart_libs() -> None:
     assert "fill: dnf ? palette.red : palette.accent" in REVIEW_SVG_PLACE_JS
     assert '}, "DNF")' in REVIEW_SVG_PLACE_JS
     assert "if (finish != null)" in REVIEW_SVG_PLACE_JS
+    assert 'i === categories.length - 1 ? "end"' in REVIEW_SVG_PLACE_JS
+    assert "Phone viewBox stays near CSS pixels" in REVIEW_SVG_PLACE_JS
+    assert "setHover(activeIndex)" in REVIEW_SVG_PLACE_JS
     assert ".legend-dot { border-radius: 999px; }" in REVIEW_HTML
     for forbidden in ("chart.js", "plotly", "echarts", "highcharts", "d3.min.js", "unpkg.com", "cdn.jsdelivr"):
         assert forbidden not in REVIEW_HTML.lower()

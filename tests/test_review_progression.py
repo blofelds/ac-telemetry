@@ -57,6 +57,8 @@ def test_pace_progression_view_registered_with_axes_legend_and_detail() -> None:
     assert "finishVals.push(dnf ? null : finish)" in REVIEW_PROGRESSION_JS
     assert '" · " + size + " cars"' in REVIEW_PROGRESSION_JS
     assert "yMax: placeMax" in REVIEW_PROGRESSION_JS
+    assert "activeIndex: raceSessions.findIndex" in REVIEW_PROGRESSION_JS
+    assert "Tap a race to read grid, finish, and notes." in REVIEW_PROGRESSION_JS
     assert 'data-view="race-results"' not in REVIEW_HTML
     assert 'id="filter-grid"' not in REVIEW_HTML
     assert 'id="filter-size"' not in REVIEW_HTML

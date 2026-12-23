@@ -30,13 +30,15 @@ REVIEW_SVG_PLACE_JS = r"""
     const {
       categories, gridValues, finishValues, dnfFlags, yMax,
       yAxisLabel, xAxisLabel, categoryMeta, caption, emptyHint, onSelectCategory,
+      activeIndex,
     } = opts;
     const palette = helpers.getThemePalette();
     const esc = helpers.escapeHtml;
     const isPhone = window.innerWidth <= 520;
-    const width = 760;
-    const height = isPhone ? 245 : 275;
-    const padL = 52, padR = 18, padT = 16, padB = 46;
+    // Phone viewBox stays near CSS pixels so axis labels remain readable.
+    const width = isPhone ? 380 : 760;
+    const height = isPhone ? 260 : 275;
+    const padL = isPhone ? 42 : 52, padR = isPhone ? 36 : 58, padT = 16, padB = 46;
     const plotW = width - padL - padR;
     const plotH = height - padT - padB;
     const placeMax = Math.max(2, Number(yMax) || 16);
@@ -59,7 +61,9 @@ REVIEW_SVG_PLACE_JS = r"""
 
     const slot = host.querySelector(".svg-slot");
     const strip = host.querySelector(".hover-strip");
-    const defaultHint = emptyHint || "Hover a race to read grid, finish, and notes.";
+    const defaultHint = emptyHint || (isPhone
+      ? "Tap a race to read grid, finish, and notes."
+      : "Hover a race to read grid, finish, and notes.");
     strip.innerHTML = "<span>" + esc(defaultHint) + "</span>";
 
     const svg = svgEl("svg", {
@@ -77,7 +81,7 @@ REVIEW_SVG_PLACE_JS = r"""
       }));
       svg.appendChild(svgEl("text", {
         x: padL - 8, y: (y + 4).toFixed(1), "text-anchor": "end",
-        "font-size": 10.5, fill: palette.textMuted,
+        "font-size": isPhone ? 11 : 10.5, fill: palette.textMuted,
       }, "P" + place));
     });
 
@@ -86,20 +90,21 @@ REVIEW_SVG_PLACE_JS = r"""
 
     const yMid = padT + plotH / 2;
     svg.appendChild(svgEl("text", {
-      x: 14, y: yMid.toFixed(1), transform: "rotate(-90 14 " + yMid.toFixed(1) + ")",
-      "text-anchor": "middle", "font-size": 10.5, fill: palette.textMuted,
+      x: 12, y: yMid.toFixed(1), transform: "rotate(-90 12 " + yMid.toFixed(1) + ")",
+      "text-anchor": "middle", "font-size": isPhone ? 11 : 10.5, fill: palette.textMuted,
     }, yAxisLabel || "Place"));
     svg.appendChild(svgEl("text", {
       x: (padL + plotW / 2).toFixed(1), y: height - 6,
-      "text-anchor": "middle", "font-size": 10.5, fill: palette.textMuted,
+      "text-anchor": "middle", "font-size": isPhone ? 11 : 10.5, fill: palette.textMuted,
     }, xAxisLabel || "Race session"));
 
     const xStep = Math.max(1, Math.ceil(categories.length / (isPhone ? 4 : 8)));
     categories.forEach((cat, i) => {
       if (i % xStep !== 0 && i !== categories.length - 1) return;
+      const anchor = i === 0 ? "start" : i === categories.length - 1 ? "end" : "middle";
       svg.appendChild(svgEl("text", {
         x: xFor(i).toFixed(1), y: padT + plotH + 16,
-        "text-anchor": "middle", "font-size": isPhone ? 9.5 : 10.5, fill: palette.textMuted,
+        "text-anchor": anchor, "font-size": isPhone ? 10 : 10.5, fill: palette.textMuted,
       }, cat));
     });
 
@@ -136,7 +141,7 @@ REVIEW_SVG_PLACE_JS = r"""
         if (dnf) {
           svg.appendChild(svgEl("text", {
             x: xFor(i).toFixed(1), y: (yFor(grid) + 16).toFixed(1),
-            "text-anchor": "middle", "font-size": 10, "font-weight": 700, fill: palette.red,
+            "text-anchor": "middle", "font-size": isPhone ? 11 : 10, "font-weight": 700, fill: palette.red,
           }, "DNF"));
         }
       }
@@ -198,12 +203,18 @@ REVIEW_SVG_PLACE_JS = r"""
       });
       hit.addEventListener("mouseenter", () => setHover(i));
       hit.addEventListener("focus", () => setHover(i));
-      if (onSelectCategory) hit.addEventListener("click", () => onSelectCategory(i));
+      hit.addEventListener("click", () => {
+        setHover(i);
+        if (onSelectCategory) onSelectCategory(i);
+      });
       svg.appendChild(hit);
     });
 
     svg.addEventListener("mouseleave", () => setHover(null));
     slot.appendChild(svg);
+    if (activeIndex != null && activeIndex >= 0 && activeIndex < categories.length) {
+      setHover(activeIndex);
+    }
   }
 
   window.REVIEW_SVG = Object.assign(window.REVIEW_SVG || {}, {

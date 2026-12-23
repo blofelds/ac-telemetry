@@ -277,7 +277,10 @@ REVIEW_PROGRESSION_JS = r"""
           xAxisLabel: "Race session & grid size",
           categoryMeta: finishMeta,
           caption: captionParts.join(" · "),
-          emptyHint: "Hover a race to read grid, finish, and notes.",
+          emptyHint: window.innerWidth <= 520
+            ? "Tap a race to read grid, finish, and notes."
+            : "Hover a race to read grid, finish, and notes.",
+          activeIndex: raceSessions.findIndex((s) => s.session_id === state.inspectedSessionId),
           onSelectCategory: (idx) => {
             const target = raceSessions[idx];
             if (target) helpers.selectInspectedSession(target.session_id);
