@@ -234,7 +234,7 @@ def build_review_payload(
     trim_outliers: bool = True,
     hide_empty: bool = True,
 ) -> dict[str, Any]:
-    """Build the full ``/api/review`` payload for all five review views."""
+    """Build the full ``/api/review`` payload for all review views."""
     all_sessions = load_enriched_sessions(
         store,
         lap_store,

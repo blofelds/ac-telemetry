@@ -45,6 +45,7 @@ Honest inventory of what ships now versus what is planned.
 - Lap strip (displayed / last recorded / lap # / reader).
 - Session start/end + history + capture status.
 - Race form: Opposition slider, starting-grid stepper, and grid-size stepper, each starting from the previous session when history has values; end sheet finishing position starts at `0` (DNF). History, dossier, and Review session rows show e.g. `Hard · P4/16 → P2`.
+- Review (`/review`) **Race results** tab, after Practice vs Race: local Grid / Size / Finish chips (Front is P1–P4; Size is 8 or fewer, or 16; Finish is Podium, Finished, or DNF) and a results list with date, grid, size, finish, places gained or lost, and a start-to-finish bar. Phone uses cards. Those chips apply only on that tab; the global filter bar and Overview stay unchanged.
 - End sheet **Driven laps** uses that same stepper and tap-to-pick sheet (`0`–`99`), prefilled from the recorded stint count. Confirm still writes `Driven laps: N` into notes.
 - **Detect** tile (separate from Capture): green `ok` while the loop ticks,
   amber `degraded` when the thread is dead or last tick is stale (~4× detect

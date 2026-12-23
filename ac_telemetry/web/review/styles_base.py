@@ -234,6 +234,8 @@ REVIEW_BASE_CSS = """
       gap: 8px;
     }
 
+    .show-phone { display: none; }
+
     @media (max-width: 520px) {
       .topbar-inner { padding: 10px 12px; }
       .container { padding: 12px 12px 24px; }
@@ -243,5 +245,6 @@ REVIEW_BASE_CSS = """
       .seg-group { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .seg-btn { text-align: center; padding: 7px 6px; }
       .hide-phone { display: none; }
+      .show-phone { display: flex; }
     }
 """.strip()
