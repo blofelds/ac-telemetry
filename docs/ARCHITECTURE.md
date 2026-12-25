@@ -36,7 +36,7 @@ No separate worker process. Pi 2B cannot afford accidental multi-process weight 
 | `ac_telemetry.metrics` | Dedicated Prometheus registry |
 | `ac_telemetry.api` | FastAPI routes |
 | `ac_telemetry.web` | Inline phone UI HTML |
-| `ac_telemetry.web.review` | `/review` session visualisations, including the Race results tab and the Pace Progression finish chart |
+| `ac_telemetry.web.review` | `/review` session visualisations, including the Race results tab, the Pace Progression finish chart, and the All stints tab |
 | `ac_telemetry.main` | Wiring, signals, uvicorn |
 
 ## Capture profiles

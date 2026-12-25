@@ -321,6 +321,10 @@ REVIEW_VIEWS_CSS = """
       flex-direction: column;
       gap: 10px;
     }
+    .all-stints-cards {
+      flex-direction: column;
+      gap: 8px;
+    }
     .race-result-card {
       display: flex;
       flex-direction: column;

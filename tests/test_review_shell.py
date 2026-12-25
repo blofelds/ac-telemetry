@@ -34,6 +34,7 @@ def test_review_shell_filters_tabs_navigation_and_british_spelling() -> None:
         'data-view="pvr"',
         'data-view="race_results"',
         'data-view="activity"',
+        'data-view="all_stints"',
         'href="/"',
         'href="/accuracy"',
         'href="/review"',
