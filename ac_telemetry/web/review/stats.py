@@ -21,6 +21,43 @@ MISSING_TEXT = "—"
 MIN_REVIEW_SESSION_LAPS = 3
 
 
+def parse_notes_query(notes_query: str) -> tuple[str, bool]:
+    """Parse Review notes search into a case-insensitive needle and absence flag.
+
+    A trimmed query that starts with ``-`` and has more characters after it is an
+    absence search for the remainder. A lone ``-`` stays a literal substring.
+    A leading ``\\-`` searches for the literal text that follows, including the
+    hyphen.
+    """
+    raw = (notes_query or "").strip()
+    if not raw:
+        return "", False
+    if raw.startswith("\\-"):
+        return raw[1:].strip().lower(), False
+    if raw.startswith("-") and len(raw) > 1:
+        remainder = raw[1:].strip().lower()
+        if remainder:
+            return remainder, True
+        return "-", False
+    return raw.lower(), False
+
+
+def session_contains_notes_query(session: Mapping[str, Any], needle: str) -> bool:
+    """True when needle is a substring of notes, any lap note, track, or car."""
+    if not needle:
+        return True
+    if needle in str(session.get("notes") or "").lower():
+        return True
+    if any(
+        needle in str(lap.get("note") or "").lower()
+        for lap in (session.get("laps") or ())
+    ):
+        return True
+    return needle in str(session.get("track") or "").lower() or needle in str(
+        session.get("car") or ""
+    ).lower()
+
+
 def format_lap_ms(ms: float | int | None) -> str:
     """Format milliseconds as ``m:ss.sss``, or ``--:--.---`` when missing."""
     if ms is None or not math.isfinite(float(ms)):
@@ -262,7 +299,12 @@ def filter_sessions(
     notes_query: str = "",
     hide_empty: bool = True,
 ) -> list[dict[str, Any]]:
-    """Filter enriched sessions by track, car, type, notes, and short-session toggle."""
+    """Filter enriched sessions by track, car, type, notes, and short-session toggle.
+
+    Notes matching stays a case-insensitive substring of session notes, any lap
+    note, track, or car. A leading minus with more text after it inverts that
+    match so ``-traffic`` keeps sessions that lack ``traffic`` in all four fields.
+    """
     track_f = (track or "All").strip()
     car_f = (car or "All").strip()
     type_f = (session_type or "all").strip().lower()
@@ -273,7 +315,7 @@ def filter_sessions(
         SESSION_TYPE_TECHNIQUE,
     ):
         type_f = "all"
-    query = (notes_query or "").strip().lower()
+    needle, absence = parse_notes_query(notes_query)
 
     matched: list[dict[str, Any]] = []
     for raw in sessions:
@@ -286,17 +328,12 @@ def filter_sessions(
             continue
         if type_f != "all" and s.get("effective_type") != type_f:
             continue
-        if query:
-            in_notes = query in str(s.get("notes") or "").lower()
-            in_laps = any(
-                query in str(lap.get("note") or "").lower()
-                for lap in (s.get("laps") or ())
-            )
-            in_title = (
-                query in str(s.get("track") or "").lower()
-                or query in str(s.get("car") or "").lower()
-            )
-            if not (in_notes or in_laps or in_title):
+        if needle:
+            found = session_contains_notes_query(s, needle)
+            if absence:
+                if found:
+                    continue
+            elif not found:
                 continue
         matched.append(s)
 
