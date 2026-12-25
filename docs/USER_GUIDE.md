@@ -55,7 +55,7 @@ ac-telemetry --backend mock
 4. With `detect.lap_time.reader: mock`, a synthetic lap appears every ~45s.
 5. Check `data/sessions/laps.csv` and `GET /api/laps`.
 6. **End session** when done. **Driven laps** uses the same minus/plus stepper as the race places; tap the number to pick `0`–`99`. It starts from the recorded stint count. Race end also asks for **Finishing position** (`0` = DNF, the default).
-7. Open `http://127.0.0.1:8741/review` for session visualisations. The **Race results** tab lists race grids and finishes from the current Review filters. Grid / Size / Finish chips on that tab do not change Overview or the other tabs. **Pace Progression** also charts race grid and finish place under the lap-time chart; DNF is labelled and has no finish point.
+7. Open `http://127.0.0.1:8741/review` for session visualisations. The notes box is a case-insensitive substring search of session notes, lap notes, track, and car (`soft`, `tyre`, `out-lap`, `traffic`). A query that starts with `-` and has more text after it keeps sessions that lack that remainder in all four fields, for example `-traffic`. A lone `-` still searches for a hyphen. Type `\-traffic` to search for the literal text `-traffic`. The **Race results** tab lists race grids and finishes from the current Review filters. Grid / Size / Finish chips on that tab do not change Overview or the other tabs. **Pace Progression** also charts race grid and finish place under the lap-time chart; DNF is labelled and has no finish point.
 
 For faster mock laps while testing, set `detect.lap_time.mock_interval_seconds: 5` in YAML.
 
