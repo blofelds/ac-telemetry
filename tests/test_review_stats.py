@@ -14,6 +14,7 @@ from ac_telemetry.web.review.stats import (
     filter_sessions,
     format_delta_ms,
     format_lap_ms,
+    parse_notes_query,
     quantile,
     resolve_session_type,
 )
@@ -231,3 +232,110 @@ def test_hide_sessions_with_fewer_than_three_laps_and_notes_search() -> None:
         s["session_id"]
         for s in filter_sessions(sessions, notes_query="ferrari")
     ] == ["s3"]
+    assert [
+        s["session_id"]
+        for s in filter_sessions(sessions, notes_query="out-lap")
+    ] == []
+
+
+def _three_laps(sid: str, *, first_note: str = "") -> list[dict[str, object]]:
+    return [
+        _make_lap_row(sid, 1, 96_000, note=first_note),
+        _make_lap_row(sid, 2, 95_400),
+        _make_lap_row(sid, 3, 95_200),
+    ]
+
+
+def test_parse_notes_query_leading_minus_and_escape() -> None:
+    assert parse_notes_query("") == ("", False)
+    assert parse_notes_query("  traffic  ") == ("traffic", False)
+    assert parse_notes_query("-traffic") == ("traffic", True)
+    assert parse_notes_query("  -TRAFFIC ") == ("traffic", True)
+    assert parse_notes_query("-") == ("-", False)
+    assert parse_notes_query("  -  ") == ("-", False)
+    assert parse_notes_query("\\-traffic") == ("-traffic", False)
+    assert parse_notes_query("out-lap") == ("out-lap", False)
+
+
+def test_notes_search_leading_minus_absence_and_literals() -> None:
+    traffic = enrich_session(
+        _make_session_row(
+            "s_traffic",
+            notes="soft tyres",
+            session_type="p",
+        ),
+        _three_laps("s_traffic", first_note="T1 chicane traffic"),
+        trim_outliers=True,
+    )
+    clean = enrich_session(
+        _make_session_row(
+            "s_clean",
+            started_at="2026-10-15T19:00:00+00:00",
+            track="Monza",
+            car="Ferrari 488 GT3",
+            notes="soft tyres, out-lap notes",
+            session_type="r",
+        ),
+        _three_laps("s_clean", first_note="out-lap, cold tyres"),
+        trim_outliers=True,
+    )
+    literal = enrich_session(
+        _make_session_row(
+            "s_literal",
+            started_at="2026-10-16T19:00:00+00:00",
+            notes="marker -traffic in session notes",
+            session_type="p",
+        ),
+        _three_laps("s_literal"),
+        trim_outliers=True,
+    )
+    no_hyphen = enrich_session(
+        _make_session_row(
+            "s_plain",
+            started_at="2026-10-17T19:00:00+00:00",
+            track="Spa",
+            car="BMW M4 GT3",
+            notes="clean stint",
+            session_type="t",
+        ),
+        _three_laps("s_plain", first_note="clean lap"),
+        trim_outliers=True,
+    )
+    sessions = [traffic, clean, literal, no_hyphen]
+
+    assert [
+        s["session_id"] for s in filter_sessions(sessions, notes_query="traffic")
+    ] == ["s_traffic", "s_literal"]
+    assert [
+        s["session_id"] for s in filter_sessions(sessions, notes_query="-traffic")
+    ] == ["s_clean", "s_plain"]
+    assert [
+        s["session_id"] for s in filter_sessions(sessions, notes_query="-TRAFFIC")
+    ] == ["s_clean", "s_plain"]
+    assert [
+        s["session_id"] for s in filter_sessions(sessions, notes_query="out-lap")
+    ] == ["s_clean"]
+    assert [
+        s["session_id"] for s in filter_sessions(sessions, notes_query="-")
+    ] == ["s_clean", "s_literal"]
+    assert [
+        s["session_id"] for s in filter_sessions(sessions, notes_query="\\-traffic")
+    ] == ["s_literal"]
+    assert [
+        s["session_id"]
+        for s in filter_sessions(
+            sessions,
+            track="Monza",
+            session_type="r",
+            notes_query="-traffic",
+        )
+    ] == ["s_clean"]
+    assert [
+        s["session_id"]
+        for s in filter_sessions(
+            sessions,
+            track="Vallelunga",
+            session_type="p",
+            notes_query="traffic",
+        )
+    ] == ["s_traffic", "s_literal"]

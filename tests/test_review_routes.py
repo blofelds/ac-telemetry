@@ -141,6 +141,19 @@ def test_review_route_and_api_filtering(tmp_path: Path) -> None:
     assert [s["session_id"] for s in q_lap["sessions"]] == ["s_race"]
     q_sess = client.get("/api/review?q=tyres").json()
     assert [s["session_id"] for s in q_sess["sessions"]] == ["s_legacy"]
+    q_out_lap = client.get("/api/review?q=out-lap").json()
+    assert [s["session_id"] for s in q_out_lap["sessions"]] == ["s_legacy"]
+    q_absent = client.get("/api/review?q=-traffic").json()
+    assert [s["session_id"] for s in q_absent["sessions"]] == ["s_legacy"]
+    q_lone = client.get("/api/review", params={"q": "-"}).json()
+    assert [s["session_id"] for s in q_lone["sessions"]] == ["s_legacy", "s_race"]
+    q_escaped = client.get("/api/review", params={"q": "\\-traffic"}).json()
+    assert [s["session_id"] for s in q_escaped["sessions"]] == []
+    q_combined = client.get(
+        "/api/review",
+        params={"q": "-traffic", "track": "Vallelunga", "session_type": "p"},
+    ).json()
+    assert [s["session_id"] for s in q_combined["sessions"]] == ["s_legacy"]
 
 
 def test_review_api_hides_sessions_with_fewer_than_three_laps(tmp_path: Path) -> None:
