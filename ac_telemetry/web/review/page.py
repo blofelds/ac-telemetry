@@ -13,6 +13,7 @@ from ac_telemetry.web.review.svg_bar_js import REVIEW_SVG_BAR_JS
 from ac_telemetry.web.review.svg_line_js import REVIEW_SVG_LINE_JS
 from ac_telemetry.web.review.svg_place_js import REVIEW_SVG_PLACE_JS
 from ac_telemetry.web.review.view_activity_js import REVIEW_ACTIVITY_JS
+from ac_telemetry.web.review.view_all_stints_js import REVIEW_ALL_STINTS_JS
 from ac_telemetry.web.review.view_overview_js import REVIEW_OVERVIEW_JS
 from ac_telemetry.web.review.view_progression_js import REVIEW_PROGRESSION_JS
 from ac_telemetry.web.review.view_pvr_js import REVIEW_PVR_JS
@@ -129,6 +130,9 @@ __REVIEW_CSS__
       <button type="button" class="view-tab" role="tab" aria-selected="false" data-view="activity">
         Activity
       </button>
+      <button type="button" class="view-tab" role="tab" aria-selected="false" data-view="all_stints">
+        All stints
+      </button>
     </div>
 
     <section id="review-root" aria-live="polite">
@@ -159,6 +163,7 @@ _VIEW_SCRIPTS: tuple[str, ...] = (
     REVIEW_PVR_JS,
     REVIEW_RACE_RESULTS_JS,
     REVIEW_ACTIVITY_JS,
+    REVIEW_ALL_STINTS_JS,
 )
 
 
