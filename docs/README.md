@@ -43,6 +43,7 @@ Candidates as work lands:
 | Pi 2B OpenCV without SIGILL | [TROUBLESHOOTING.md](TROUBLESHOOTING.md) · apt + system-site-packages |
 | Start a session + see laps | `http://<host>:8741/` · [USER_GUIDE.md](USER_GUIDE.md) |
 | Review race grids and finishes | `http://<host>:8741/review` · Race results tab · Pace Progression finish chart · [USER_GUIDE.md](USER_GUIDE.md) |
+| List every filtered stint across combos | `http://<host>:8741/review` · All stints tab · [USER_GUIDE.md](USER_GUIDE.md) |
 | Search Review notes, including sessions without a word | `http://<host>:8741/review` notes box · `-traffic` · [USER_GUIDE.md](USER_GUIDE.md) |
 | List laps via API | `GET /api/laps` · [FEATURES.md](FEATURES.md) |
 | Scrape Prometheus | `GET /metrics` · [FEATURES.md](FEATURES.md) |
@@ -54,6 +55,7 @@ Candidates as work lands:
 
 | Date | Change |
 | --- | --- |
+| 2026-12-26 | Review All stints tab lists every filtered session across Track and Car combos |
 | 2026-12-26 | Review notes search: leading minus for absence (`-traffic`) |
 | 2026-12-23 | Review Pace Progression grid and finish place chart |
 | 2026-12-23 | Review Race results tab with local Grid / Size / Finish chips |
