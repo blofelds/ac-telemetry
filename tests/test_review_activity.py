@@ -30,5 +30,6 @@ def test_all_review_views_registered_in_final_html() -> None:
         "renderPracticeVsRaceView",
         "renderRaceResultsView",
         "renderActivityView",
+        "renderAllStintsView",
     ):
         assert fn in REVIEW_HTML
