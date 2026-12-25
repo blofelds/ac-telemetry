@@ -23,6 +23,7 @@ def test_review_shell_filters_tabs_navigation_and_british_spelling() -> None:
         'id="filter-track"',
         'id="filter-car"',
         'id="filter-notes"',
+        "-traffic",
         'id="btn-reset"',
         'id="toggle-trim"',
         'id="toggle-empty"',

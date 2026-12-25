@@ -81,7 +81,7 @@ __REVIEW_CSS__
           class="ctrl ctrl-search"
           id="filter-notes"
           aria-label="Search session and lap notes"
-          placeholder='Search notes (e.g. "soft", "tyre", "traffic")'
+          placeholder='Search notes (e.g. "soft", "tyre", "traffic", "-traffic")'
           autocomplete="off"
         />
 
