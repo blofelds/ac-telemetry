@@ -342,3 +342,55 @@ def test_notes_search_leading_minus_absence_and_literals() -> None:
             notes_query="traffic",
         )
     ] == ["s_traffic", "s_literal"]
+
+
+def test_notes_search_matches_session_id_prefix_of_four_or_more() -> None:
+    spa = enrich_session(
+        _make_session_row(
+            "65e76472f1a3",
+            track="Spa",
+            car="BMW M4 GT3",
+            notes="soft tyres",
+            session_type="p",
+        ),
+        _three_laps("65e76472f1a3"),
+        trim_outliers=True,
+    )
+    monza = enrich_session(
+        _make_session_row(
+            "9c1cb07d2e55",
+            started_at="2026-10-15T19:00:00+00:00",
+            track="Monza",
+            car="Ferrari 488 GT3",
+            notes="race sim",
+            session_type="r",
+        ),
+        _three_laps("9c1cb07d2e55"),
+        trim_outliers=True,
+    )
+    sessions = [spa, monza]
+
+    def ids(query: str, **kw: str) -> list[str]:
+        return [
+            s["session_id"]
+            for s in filter_sessions(sessions, notes_query=query, **kw)
+        ]
+
+    assert ids("65e7") == ["65e76472f1a3"]
+    assert ids("65E7") == ["65e76472f1a3"]
+    assert ids("  9C1CB07D2E55 ") == ["9c1cb07d2e55"]
+    assert ids("-65e7") == ["9c1cb07d2e55"]
+    assert ids("-65E76472") == ["9c1cb07d2e55"]
+    assert ids("65e7", track="Monza") == []
+    assert ids("-9c1c", session_type="p") == ["65e76472f1a3"]
+    # Prefix, not substring: the middle of an id does not match.
+    assert ids("6472") == []
+    assert ids("-6472") == ["65e76472f1a3", "9c1cb07d2e55"]
+    # Under four characters the id is ignored and search behaves as before.
+    assert ids("65e") == []
+    assert ids("-65e") == ["65e76472f1a3", "9c1cb07d2e55"]
+    # Escaped minus is a literal; ids never start with a hyphen.
+    assert ids("\\-65e7") == []
+    # Ordinary text search still works alongside the id prefix.
+    assert ids("soft") == ["65e76472f1a3"]
+    assert ids("-tyres") == ["9c1cb07d2e55"]

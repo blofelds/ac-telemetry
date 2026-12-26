@@ -20,6 +20,9 @@ MISSING_TEXT = "—"
 # Review hides incomplete captures: 0, 1, or 2 recorded laps.
 MIN_REVIEW_SESSION_LAPS = 3
 
+# Matches the four-character hash4 shown beside sessions across the UI.
+SESSION_ID_PREFIX_MIN = 4
+
 
 def parse_notes_query(notes_query: str) -> tuple[str, bool]:
     """Parse Review notes search into a case-insensitive needle and absence flag.
@@ -43,8 +46,18 @@ def parse_notes_query(notes_query: str) -> tuple[str, bool]:
 
 
 def session_contains_notes_query(session: Mapping[str, Any], needle: str) -> bool:
-    """True when needle is a substring of notes, any lap note, track, or car."""
+    """True when needle is a substring of notes, any lap note, track, or car.
+
+    A needle of ``SESSION_ID_PREFIX_MIN`` or more characters also matches a
+    session whose ``session_id`` starts with it, so the short hash shown on
+    Sessions and Review finds its session. Prefix rather than substring keeps
+    short words from hitting random hex in the middle of an id.
+    """
     if not needle:
+        return True
+    if len(needle) >= SESSION_ID_PREFIX_MIN and str(
+        session.get("session_id") or ""
+    ).lower().startswith(needle):
         return True
     if needle in str(session.get("notes") or "").lower():
         return True
@@ -302,8 +315,10 @@ def filter_sessions(
     """Filter enriched sessions by track, car, type, notes, and short-session toggle.
 
     Notes matching stays a case-insensitive substring of session notes, any lap
-    note, track, or car. A leading minus with more text after it inverts that
-    match so ``-traffic`` keeps sessions that lack ``traffic`` in all four fields.
+    note, track, or car, plus a session_id prefix for needles of four or more
+    characters. A leading minus with more text after it inverts that match so
+    ``-traffic`` keeps sessions that lack ``traffic`` in every field and
+    ``-65e7`` drops the session whose id starts ``65e7``.
     """
     track_f = (track or "All").strip()
     car_f = (car or "All").strip()

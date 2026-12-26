@@ -212,3 +212,65 @@ def test_review_api_hides_sessions_with_fewer_than_three_laps(tmp_path: Path) ->
     shown = client.get("/api/review?hide_empty=false").json()
     assert [s["session_id"] for s in shown["sessions"]] == ["s0", "s1", "s2", "s3"]
     assert shown["summary"]["session_count"] == 4
+
+
+def test_review_api_notes_search_matches_session_id_prefix_on_every_tab(
+    tmp_path: Path,
+) -> None:
+    client, store, _lap_store = _client(tmp_path)
+    data_dir = store.data_dir
+    with (data_dir / "sessions.csv").open("w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=SESSION_FIELDS)
+        w.writeheader()
+        for sid, started, track, stype in (
+            ("65e76472f1a3", "2026-10-21T18:00:00+00:00", "Spa", "p"),
+            ("9c1cb07d2e55", "2026-10-22T18:00:00+00:00", "Monza", "r"),
+        ):
+            w.writerow(
+                {
+                    **{k: "" for k in SESSION_FIELDS},
+                    "session_id": sid,
+                    "started_at": started,
+                    "track": track,
+                    "car": "Ferrari 488 GT3",
+                    "notes": "clean stint",
+                    "session_type": stype,
+                    "status": "stopped",
+                }
+            )
+    with (data_dir / "laps.csv").open("w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=LAP_FIELDS)
+        w.writeheader()
+        for sid in ("65e76472f1a3", "9c1cb07d2e55"):
+            for n, ms in ((1, 96_400), (2, 95_900), (3, 95_600)):
+                w.writerow(
+                    {
+                        "session_id": sid,
+                        "lap_number": str(n),
+                        "lap_time": f"{ms // 60000}:{(ms % 60000) // 1000:02d}.{ms % 1000:03d}",
+                        "lap_time_ms": str(ms),
+                        "recorded_at": "2026-10-24T18:10:00+00:00",
+                        "source": "mock",
+                        "raw_text": "",
+                        "note": "",
+                    }
+                )
+
+    hit = client.get("/api/review", params={"q": "65E7"}).json()
+    assert [s["session_id"] for s in hit["sessions"]] == ["65e76472f1a3"]
+    assert [c["track"] for c in hit["combos"]] == ["Spa"]
+    assert hit["summary"]["session_count"] == 1
+
+    excluded = client.get("/api/review", params={"q": "-65e7"}).json()
+    assert [s["session_id"] for s in excluded["sessions"]] == ["9c1cb07d2e55"]
+    assert [c["track"] for c in excluded["combos"]] == ["Monza"]
+
+    short = client.get("/api/review", params={"q": "65e"}).json()
+    assert short["sessions"] == []
+    middle = client.get("/api/review", params={"q": "6472"}).json()
+    assert middle["sessions"] == []
+
+
+def test_review_notes_box_hints_at_session_id_search() -> None:
+    assert 'placeholder=\'Search notes or session id (e.g. "tyre", "-traffic", "65e7")\'' in REVIEW_HTML
+    assert 'aria-label="Search session and lap notes, or a session id"' in REVIEW_HTML
