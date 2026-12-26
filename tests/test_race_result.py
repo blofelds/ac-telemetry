@@ -453,7 +453,8 @@ def test_review_payload_and_views_include_race_result() -> None:
     )
     assert practice["race_result"] == ""
     assert "renderRaceResultLine" in REVIEW_HELPERS_JS
-    assert "helpers.renderRaceResultLine(s)" in REVIEW_OVERVIEW_JS
+    assert "renderRaceResultLine(s)" in REVIEW_HELPERS_JS
+    assert "helpers.renderSessionCardBody(s, state)" in REVIEW_OVERVIEW_JS
     assert "helpers.renderRaceResultLine(s)" in REVIEW_PROGRESSION_JS
     assert "helpers.renderRaceResultLine(inspected)" not in REVIEW_PROGRESSION_JS
     assert "helpers.renderRaceResultLine(s)" in REVIEW_STINTS_JS

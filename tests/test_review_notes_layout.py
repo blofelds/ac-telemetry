@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from ac_telemetry.web.review.helpers_js import REVIEW_HELPERS_JS
 from ac_telemetry.web.review.styles_views import REVIEW_VIEWS_CSS
 from ac_telemetry.web.review.svg_line_js import REVIEW_SVG_LINE_JS
 from ac_telemetry.web.review.view_overview_js import REVIEW_OVERVIEW_JS
@@ -42,8 +43,8 @@ def test_review_list_rows_escape_notes_and_show_all_lines() -> None:
     """Overview + progression list rows escape notes and show every line."""
     assert 'class="session-item-notes"' in REVIEW_PROGRESSION_JS
     assert 'esc(s.notes || "No session notes")' in REVIEW_PROGRESSION_JS
-    assert 'class="session-item-notes"' in REVIEW_OVERVIEW_JS
-    assert 'esc(s.notes || "No session notes")' in REVIEW_OVERVIEW_JS
+    assert "helpers.renderSessionCardBody(s, state)" in REVIEW_OVERVIEW_JS
+    assert 'escapeHtml(s.notes || "No session notes")' in REVIEW_HELPERS_JS
     notes = _css_block(".session-item-notes {")
     assert "white-space: pre-line" in notes
 

@@ -58,16 +58,9 @@ def test_overview_recent_session_buttons_render_session_hash_after_badges() -> N
     start = REVIEW_OVERVIEW_JS.index("const recentItemsHtml")
     end = REVIEW_OVERVIEW_JS.index(".join(\"\");", start)
     block = REVIEW_OVERVIEW_JS[start:end]
-    head_start = block.index("session-item-head")
-    head_block = block[head_start:]
-    assert "helpers.renderTypePill(s.effective_type, s.is_legacy_blank_type)" in head_block
-    assert "gtTag" in head_block
-    assert "helpers.renderSessionHash(s)" in head_block
-    assert head_block.index("helpers.renderTypePill") < head_block.index("gtTag") < head_block.index(
-        "helpers.renderSessionHash(s)"
-    )
-    # Keep empty-lap badge after the quiet hash so type / GT / hash stay grouped.
-    assert head_block.index("helpers.renderSessionHash(s)") < head_block.index("emptyTag")
+    # Type, GT, hash, then 0 laps come from the shared card head.
+    assert "helpers.renderSessionCardBody(s, state)" in block
+    assert "session-item-head" not in block
 
 
 def test_overview_pb_matrix_rows_render_pb_session_hash_after_badges() -> None:
