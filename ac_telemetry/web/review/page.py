@@ -52,9 +52,6 @@ __REVIEW_CSS__
         <a class="nav-link" href="/">Sessions (/)</a>
         <a class="nav-link" href="/accuracy">Accuracy (/accuracy)</a>
         <a class="nav-link active" href="/review" aria-current="page">Review (/review)</a>
-        <button type="button" class="theme-btn" id="theme-toggle" aria-label="Toggle colour theme">
-          Clean Light
-        </button>
       </nav>
     </div>
   </header>
@@ -142,7 +139,15 @@ __REVIEW_CSS__
 
   <footer class="page-footer">
     <span>Session visualisations · reads existing sessions.csv &amp; laps.csv · no live capture polling</span>
-    <code>ac-telemetry · /review · __GIT_SHA__</code>
+    <span class="page-footer-meta">
+      <code>ac-telemetry · /review · __GIT_SHA__</code>
+      <button type="button" class="theme-btn" id="theme-toggle" aria-pressed="false" aria-label="Switch to clean light" title="Switch to clean light">
+        <svg class="theme-moon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">
+          <circle class="theme-moon-disk" cx="9.1" cy="10" r="7.15"></circle>
+          <circle class="theme-moon-cut" cx="13.55" cy="8.35" r="6.35"></circle>
+        </svg>
+      </button>
+    </span>
   </footer>
 
   <script>

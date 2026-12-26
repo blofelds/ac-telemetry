@@ -120,7 +120,9 @@ REVIEW_HELPERS_JS = r"""
     const light = currentTheme() === "light";
     const btn = document.getElementById("theme-toggle");
     if (!btn) return;
-    btn.textContent = light ? "Dark Theme" : "Clean Light";
+    const label = light ? "Switch to dark theme" : "Switch to clean light";
+    btn.setAttribute("aria-label", label);
+    btn.setAttribute("title", label);
     btn.setAttribute("aria-pressed", light ? "true" : "false");
   }
 

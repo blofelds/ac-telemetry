@@ -86,18 +86,30 @@ REVIEW_BASE_CSS = """
     .nav-link:hover { color: var(--text); text-decoration: none; }
     .nav-link.active { color: var(--accent); font-weight: 600; border-bottom: 2px solid var(--accent); }
     .theme-btn {
+      --theme-btn-fill: var(--surface);
+      box-sizing: border-box;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
       border: 1px solid var(--border);
-      background: var(--surface-muted);
-      color: var(--text);
-      border-radius: 7px;
-      padding: 5px 10px;
-      font: inherit;
-      font-size: 12px;
-      font-weight: 600;
+      background: var(--theme-btn-fill);
+      color: #9aa3b2;
+      border-radius: 6px;
       cursor: pointer;
-      white-space: nowrap;
     }
     .theme-btn:hover { border-color: var(--accent); }
+    .theme-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    :root[data-theme="light"] .theme-btn { color: #1a1a1a; }
+    .theme-moon { display: block; }
+    .theme-moon-disk { fill: currentColor; }
+    .theme-moon-cut { fill: var(--theme-btn-fill); }
 
     .container { max-width: 1240px; margin: 0 auto; padding: 18px 18px 32px; }
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
@@ -230,7 +242,13 @@ REVIEW_BASE_CSS = """
       color: var(--text-muted);
       display: flex;
       justify-content: space-between;
+      align-items: center;
       flex-wrap: wrap;
+      gap: 8px;
+    }
+    .page-footer-meta {
+      display: inline-flex;
+      align-items: center;
       gap: 8px;
     }
 

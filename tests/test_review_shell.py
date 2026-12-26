@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from ac_telemetry.web.review import REVIEW_HTML
+from ac_telemetry.web.review.helpers_js import REVIEW_HELPERS_JS
 from ac_telemetry.web.review.shell_js import REVIEW_SHELL_JS
 from ac_telemetry.web.review.styles_base import REVIEW_BASE_CSS
 
@@ -16,6 +17,34 @@ def test_review_shell_theme_palette_and_persistence() -> None:
     assert "localStorage" in REVIEW_HTML
     assert 'id="theme-toggle"' in REVIEW_HTML
     assert 'rel="icon"' in REVIEW_HTML
+
+
+def test_review_shell_footer_crescent_theme_button() -> None:
+    header_start = REVIEW_HTML.index('<header class="topbar">')
+    header_end = REVIEW_HTML.index("</header>")
+    header = REVIEW_HTML[header_start:header_end]
+    assert 'id="theme-toggle"' not in header
+    assert "Clean Light" not in header
+    assert "Dark Theme" not in header
+
+    footer_start = REVIEW_HTML.index('<footer class="page-footer">')
+    footer_end = REVIEW_HTML.index("</footer>")
+    footer = REVIEW_HTML[footer_start:footer_end]
+    sha_idx = footer.index("ac-telemetry · /review")
+    btn_idx = footer.index('id="theme-toggle"')
+    assert btn_idx > sha_idx
+    assert 'class="theme-moon"' in footer
+    assert "theme-moon-disk" in footer
+    assert "theme-moon-cut" in footer
+    assert 'aria-label="Switch to clean light"' in footer
+    assert "Clean Light" not in footer
+    assert "Dark Theme" not in footer
+
+    assert 'btn.textContent = light ? "Dark Theme" : "Clean Light"' not in REVIEW_HELPERS_JS
+    assert 'light ? "Switch to dark theme" : "Switch to clean light"' in REVIEW_HELPERS_JS
+    assert ".page-footer-meta" in REVIEW_BASE_CSS
+    assert "width: 28px;" in REVIEW_BASE_CSS
+    assert ".theme-moon-cut { fill: var(--theme-btn-fill); }" in REVIEW_BASE_CSS
 
 
 def test_review_shell_filters_tabs_navigation_and_british_spelling() -> None:
