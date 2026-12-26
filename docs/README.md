@@ -46,6 +46,7 @@ Candidates as work lands:
 | List every filtered stint across combos | `http://<host>:8741/review` · All stints tab · [USER_GUIDE.md](USER_GUIDE.md) |
 | Search Review notes, including sessions without a word | `http://<host>:8741/review` notes box · `-traffic` · [USER_GUIDE.md](USER_GUIDE.md) |
 | Switch Review dark / Clean Light | `/review` footer crescent after the build SHA · [USER_GUIDE.md](USER_GUIDE.md) |
+| Read Pace Progression lap gaps versus session best | `http://<host>:8741/review` · Pace Progression session detail · [USER_GUIDE.md](USER_GUIDE.md) |
 | List laps via API | `GET /api/laps` · [FEATURES.md](FEATURES.md) |
 | Scrape Prometheus | `GET /metrics` · [FEATURES.md](FEATURES.md) |
 | Calibrate lap ROI | `http://<host>:8741/debug` · [ROI.md](ROI.md) |
@@ -56,6 +57,7 @@ Candidates as work lands:
 
 | Date | Change |
 | --- | --- |
+| 2026-12-26 | Review Pace Progression session detail shows each lap gap versus session best |
 | 2026-12-26 | Review footer crescent switches dark and Clean Light after the build SHA |
 | 2026-12-26 | Review All stints tab lists every filtered session across Track and Car combos |
 | 2026-12-26 | Review notes search: leading minus for absence (`-traffic`) |

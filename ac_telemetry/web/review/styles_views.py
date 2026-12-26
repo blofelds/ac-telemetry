@@ -255,16 +255,26 @@ REVIEW_VIEWS_CSS = """
     /* Full lap list — no inner scroll window; page scrolls instead. */
     .lap-list { display: flex; flex-direction: column; gap: 4px; font-variant-numeric: tabular-nums; }
     .lap-row {
-      display: flex;
-      justify-content: space-between;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
       align-items: center;
-      gap: 8px;
+      column-gap: 12px;
       font-size: 12px;
       padding: 5px 8px;
       border-radius: 5px;
       background: var(--surface-muted);
     }
+    .lap-row .lap-label { min-width: 0; overflow-wrap: anywhere; }
+    .lap-row .lap-time { text-align: right; font-variant-numeric: tabular-nums; }
+    .lap-row .lap-gap {
+      min-width: 4.6em;
+      text-align: right;
+      color: var(--text-muted);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
     .lap-row.best { background: var(--green-soft); }
+    .lap-row.best .lap-gap { color: var(--green); font-weight: 700; }
     .lap-row.trimmed { opacity: 0.48; text-decoration: line-through; }
     .band-row { border: 1px solid var(--border); background: var(--surface-muted); border-radius: 8px; padding: 10px 12px; }
     .band-track {

@@ -116,6 +116,9 @@ def test_outlier_trimming_at_107_percent_boundary() -> None:
     assert [l["lap_number"] for l in trimmed["visible_laps"]] == [2, 3, 4, 5]
     assert trimmed["median_ms"] == 101_500.0
     assert trimmed["worst_ms"] == 107_000
+    # Pop-under gaps read this payload field; Auto-trim still keeps outliers on laps.
+    assert [lap["delta_ms"] for lap in trimmed["laps"]] == [7_001, 0, 1_000, 2_000, 7_000]
+    assert trimmed["laps"][1]["is_best"] is True
 
     raw = enrich_session(srow, laps, trim_outliers=False)
     assert raw["outlier_count"] == 1

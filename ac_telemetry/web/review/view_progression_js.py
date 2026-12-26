@@ -15,10 +15,12 @@ REVIEW_PROGRESSION_JS = r"""
           : lap.is_outlier
             ? "color:var(--amber);font-weight:600"
             : "color:var(--text);font-weight:500";
+        const gapText = lap.is_best ? "BEST" : helpers.formatLapGapMs(lap.delta_ms);
         return (
           '<div class="' + cls + '">' +
-            '<span class="muted">Lap ' + esc(lap.lap_number) + (lap.note ? " · " + esc(lap.note) : "") + "</span>" +
-            '<span style="' + timeColor + '">' + esc(helpers.formatLapMs(lap.lap_time_ms)) + "</span>" +
+            '<span class="muted lap-label">Lap ' + esc(lap.lap_number) + (lap.note ? " · " + esc(lap.note) : "") + "</span>" +
+            '<span class="lap-time" style="' + timeColor + '">' + esc(helpers.formatLapMs(lap.lap_time_ms)) + "</span>" +
+            '<span class="lap-gap">' + esc(gapText) + "</span>" +
           "</div>"
         );
       })

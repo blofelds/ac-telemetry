@@ -31,6 +31,18 @@ REVIEW_HELPERS_JS = r"""
     return sign + (Math.abs(val) / 1000).toFixed(3) + "s";
   }
 
+  // Pace Progression pop-under gaps match the Sessions dossier: BEST, or
+  // signed thousandths with no s suffix. Other Review deltas keep formatDeltaMs.
+  function formatLapGapMs(deltaMs) {
+    if (deltaMs == null || !Number.isFinite(Number(deltaMs))) return "--";
+    const val = Math.round(Number(deltaMs));
+    if (val === 0) return "BEST";
+    const sign = val > 0 ? "+" : "-";
+    const abs = Math.abs(val);
+    if (abs >= 60000) return sign + formatLapMs(abs);
+    return sign + (abs / 1000).toFixed(3);
+  }
+
   function formatSecShort(sec) {
     const mins = Math.floor(sec / 60);
     const rem = sec - mins * 60;
@@ -139,6 +151,7 @@ REVIEW_HELPERS_JS = r"""
     escapeHtml,
     formatLapMs,
     formatDeltaMs,
+    formatLapGapMs,
     formatSecShort,
     getThemePalette,
     sessionTypeLabel,
