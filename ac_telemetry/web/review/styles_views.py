@@ -335,6 +335,8 @@ REVIEW_VIEWS_CSS = """
       flex-direction: column;
       gap: 8px;
     }
+    .all-stints-date { white-space: nowrap; }
+    .all-stints-date .session-hash { margin-left: 3px; }
     .race-result-card {
       display: flex;
       flex-direction: column;
