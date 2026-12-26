@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from ac_telemetry.web.review import REVIEW_HTML
+from ac_telemetry.web.review.helpers_js import REVIEW_HELPERS_JS
 from ac_telemetry.web.review.styles_views import REVIEW_VIEWS_CSS
 from ac_telemetry.web.review.view_progression_js import REVIEW_PROGRESSION_JS
 
@@ -108,3 +109,46 @@ def test_progression_lap_list_has_no_scroll_window() -> None:
     detail_block = REVIEW_VIEWS_CSS[detail_start:detail_end]
     assert "max-height" not in detail_block
     assert "overflow" not in detail_block
+
+
+def test_progression_popunder_laps_show_gap_vs_session_best() -> None:
+    laps_fn = REVIEW_PROGRESSION_JS[
+        REVIEW_PROGRESSION_JS.index("function renderSessionLapsHtml") :
+        REVIEW_PROGRESSION_JS.index("function renderSessionDetailHtml")
+    ]
+    assert "lap.delta_ms" in laps_fn
+    assert "helpers.formatLapGapMs(lap.delta_ms)" in laps_fn
+    assert 'lap.is_best ? "BEST"' in laps_fn
+    assert 'class="lap-gap"' in laps_fn
+    assert 'class="lap-time"' in laps_fn
+    assert "TIME VS BEST" not in REVIEW_PROGRESSION_JS
+    assert "TIME VS BEST" not in REVIEW_HTML
+    # Session rows stay Best / Median / IQR; the gap lives on the lap list only.
+    row_metrics = REVIEW_PROGRESSION_JS[
+        REVIEW_PROGRESSION_JS.index('class="session-item-metrics"') :
+        REVIEW_PROGRESSION_JS.index('class="session-detail-popunder"')
+    ]
+    assert 'm-label">Best' in row_metrics
+    assert 'm-label">Median' in row_metrics
+    assert 'm-label">IQR' in row_metrics
+    assert "lap-gap" not in row_metrics
+    assert "formatLapGapMs" not in row_metrics
+    # Best-lap highlight and Auto-trim strikethrough stay.
+    assert 'lap.is_best ? " best"' in REVIEW_PROGRESSION_JS
+    assert "state.trimOutliers && lap.is_outlier" in REVIEW_PROGRESSION_JS
+    assert 'hiddenByTrim ? " trimmed"' in REVIEW_PROGRESSION_JS
+
+    assert "function formatLapGapMs(deltaMs)" in REVIEW_HELPERS_JS
+    assert 'if (val === 0) return "BEST"' in REVIEW_HELPERS_JS
+    assert 'return sign + (abs / 1000).toFixed(3);' in REVIEW_HELPERS_JS
+    assert 'toFixed(3) + "s"' in REVIEW_HELPERS_JS
+    assert "formatLapGapMs," in REVIEW_HELPERS_JS
+
+    row_start = REVIEW_VIEWS_CSS.index(".lap-row {")
+    row_end = REVIEW_VIEWS_CSS.index("}", row_start)
+    row_block = REVIEW_VIEWS_CSS[row_start:row_end]
+    assert "grid-template-columns: minmax(0, 1fr) auto auto" in row_block
+    assert ".lap-row .lap-gap {" in REVIEW_VIEWS_CSS
+    assert ".lap-row.best .lap-gap { color: var(--green); font-weight: 700; }" in REVIEW_VIEWS_CSS
+    assert ".lap-row.best { background: var(--green-soft); }" in REVIEW_VIEWS_CSS
+    assert ".lap-row.trimmed { opacity: 0.48; text-decoration: line-through; }" in REVIEW_VIEWS_CSS
