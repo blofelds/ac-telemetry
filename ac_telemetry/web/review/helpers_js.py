@@ -124,6 +124,62 @@ REVIEW_HELPERS_JS = r"""
     );
   }
 
+  function sessionIqrText(session) {
+    const s = session || {};
+    return s.iqr_ms != null ? (s.iqr_ms / 1000).toFixed(3) + "s" : "--";
+  }
+
+  // Visible laps, or visible/total when Auto-trim hides outlier laps.
+  function sessionLapsText(session, trimOutliers) {
+    const s = session || {};
+    if (trimOutliers && s.outlier_count > 0) return s.visible_lap_count + "/" + s.lap_count;
+    return String(s.visible_lap_count);
+  }
+
+  function renderMetricCol(label, value, valueClass) {
+    return (
+      '<div class="metric-col">' +
+        '<div class="m-label">' + escapeHtml(label) + "</div>" +
+        '<div class="m-val' + (valueClass || "") + '">' + escapeHtml(value) + "</div>" +
+      "</div>"
+    );
+  }
+
+  // Inner HTML of a Review .session-item card. Callers own the <button>, its
+  // data attributes, and any wrapper such as the Pace Progression pop-under.
+  // showCombo: false drops track and car from the title on one-combo views.
+  // notesLines: 0 shows every note line; 1 collapses notes to one ellipsised line.
+  function renderSessionCardBody(session, state, options) {
+    const s = session || {};
+    const opts = options || {};
+    const showCombo = opts.showCombo !== false;
+    const oneLineNotes = opts.notesLines === 1;
+    const title = showCombo ? s.date_label + " · " + s.track + " · " + s.car : s.date_label;
+    return (
+      '<div class="session-item-main">' +
+        '<div class="session-item-head">' +
+          '<span class="session-item-title' + (showCombo ? " combo-title" : "") + '">' +
+            escapeHtml(title) +
+          "</span>" +
+          renderTypePill(s.effective_type, s.is_legacy_blank_type) +
+          (s.gt_confirmed ? renderGtBadge() : "") +
+          renderSessionHash(s) +
+          (s.lap_count === 0 ? '<span class="badge-empty">0 laps</span>' : "") +
+        "</div>" +
+        '<div class="session-item-notes' + (oneLineNotes ? " notes-one-line" : "") + '">' +
+          escapeHtml(s.notes || "No session notes") +
+        "</div>" +
+        renderRaceResultLine(s) +
+      "</div>" +
+      '<div class="session-item-metrics">' +
+        renderMetricCol("Best", s.best_time, s.best_ms != null ? " best" : "") +
+        renderMetricCol("Median", s.median_time) +
+        renderMetricCol("IQR", sessionIqrText(s)) +
+        renderMetricCol("Laps", sessionLapsText(s, !!(state && state.trimOutliers))) +
+      "</div>"
+    );
+  }
+
   function currentTheme() {
     return document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
   }
@@ -161,6 +217,9 @@ REVIEW_HELPERS_JS = r"""
     sessionHash4,
     renderSessionHash,
     renderRaceResultLine,
+    sessionIqrText,
+    sessionLapsText,
+    renderSessionCardBody,
     syncThemeButton,
     toggleTheme,
   });

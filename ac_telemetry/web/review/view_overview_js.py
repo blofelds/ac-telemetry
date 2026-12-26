@@ -132,53 +132,12 @@ REVIEW_OVERVIEW_JS = r"""
     const recentItemsHtml = !recent.length
       ? '<div class="muted" style="font-size:12.5px">No sessions in current filter view.</div>'
       : recent.map((s) => {
-          const lapStr =
-            state.trimOutliers && s.outlier_count > 0
-              ? s.visible_lap_count + "/" + s.lap_count
-              : String(s.visible_lap_count);
-          const iqrText = s.iqr_ms != null ? (s.iqr_ms / 1000).toFixed(3) + "s" : "--";
-          const emptyTag = s.lap_count === 0 ? '<span class="badge-empty">0 laps</span>' : "";
-          const gtTag = s.gt_confirmed ? helpers.renderGtBadge() : "";
           return (
             '<button type="button" class="session-item"' +
               ' data-sid="' + esc(s.session_id) + '"' +
               ' data-track="' + esc(s.track) + '"' +
               ' data-car="' + esc(s.car) + '">' +
-              '<div class="session-item-main">' +
-                '<div class="session-item-head">' +
-                  '<span class="session-item-title">' +
-                    esc(s.date_label + " · " + s.track + " · " + s.car) +
-                  "</span>" +
-                  helpers.renderTypePill(s.effective_type, s.is_legacy_blank_type) +
-                  gtTag +
-                  helpers.renderSessionHash(s) +
-                  emptyTag +
-                "</div>" +
-                '<div class="session-item-notes">' +
-                  esc(s.notes || "No session notes") +
-                "</div>" +
-                helpers.renderRaceResultLine(s) +
-              "</div>" +
-              '<div class="session-item-metrics">' +
-                '<div class="metric-col">' +
-                  '<div class="m-label">Best</div>' +
-                  '<div class="m-val' + (s.best_ms != null ? " best" : "") + '">' +
-                    esc(s.best_time) +
-                  "</div>" +
-                "</div>" +
-                '<div class="metric-col">' +
-                  '<div class="m-label">Median</div>' +
-                  '<div class="m-val">' + esc(s.median_time) + "</div>" +
-                "</div>" +
-                '<div class="metric-col">' +
-                  '<div class="m-label">IQR</div>' +
-                  '<div class="m-val">' + esc(iqrText) + "</div>" +
-                "</div>" +
-                '<div class="metric-col">' +
-                  '<div class="m-label">Laps</div>' +
-                  '<div class="m-val">' + esc(lapStr) + "</div>" +
-                "</div>" +
-              "</div>" +
+              helpers.renderSessionCardBody(s, state) +
             "</button>"
           );
         }).join("");

@@ -24,24 +24,23 @@ def test_pace_progression_view_registered_with_axes_legend_and_detail() -> None:
         "Race session & grid size",
         "Sessions in Progression",
         "selectInspectedSession",
-        'class="session-item-metrics"',
+        "helpers.renderSessionCardBody(s, state, { showCombo: false })",
         'class="lap-list"',
     ):
         assert marker in REVIEW_PROGRESSION_JS
-    # Session rows show Best, Median, and IQR with the same light metric labels.
-    row_metrics = REVIEW_PROGRESSION_JS[
-        REVIEW_PROGRESSION_JS.index('class="session-item-metrics"') :
+    # Session rows use the shared card with a date-only title (the combo is
+    # already filtered): Best, Median, IQR and Laps come from the helper.
+    row = REVIEW_PROGRESSION_JS[
+        REVIEW_PROGRESSION_JS.index('class="session-block"') :
         REVIEW_PROGRESSION_JS.index('class="session-detail-popunder"')
     ]
-    assert row_metrics.index('m-label">Best') < row_metrics.index('m-label">Median')
-    assert row_metrics.index('m-label">Median') < row_metrics.index('m-label">IQR')
-    assert "s.iqr_ms" in REVIEW_PROGRESSION_JS
+    assert "helpers.renderSessionCardBody(s, state, { showCombo: false })" in row
+    assert "m-label" not in REVIEW_PROGRESSION_JS
     # Pop-under keeps the lap list; it does not repeat pace stats or the race result line.
     assert "IQR Spread" not in REVIEW_PROGRESSION_JS
     assert 'class="detail-stats"' not in REVIEW_PROGRESSION_JS
     assert ".detail-stats {" not in REVIEW_VIEWS_CSS
     assert ".detail-stat {" not in REVIEW_VIEWS_CSS
-    assert "helpers.renderRaceResultLine(s)" in REVIEW_PROGRESSION_JS
     assert "helpers.renderRaceResultLine(inspected)" not in REVIEW_PROGRESSION_JS
     assert "Session Detail" not in REVIEW_PROGRESSION_JS
     assert 'class="session-detail-notes"' not in REVIEW_PROGRESSION_JS
@@ -123,16 +122,14 @@ def test_progression_popunder_laps_show_gap_vs_session_best() -> None:
     assert 'class="lap-time"' in laps_fn
     assert "TIME VS BEST" not in REVIEW_PROGRESSION_JS
     assert "TIME VS BEST" not in REVIEW_HTML
-    # Session rows stay Best / Median / IQR; the gap lives on the lap list only.
-    row_metrics = REVIEW_PROGRESSION_JS[
-        REVIEW_PROGRESSION_JS.index('class="session-item-metrics"') :
+    # Session rows use the shared card metrics; the gap lives on the lap list only.
+    row = REVIEW_PROGRESSION_JS[
+        REVIEW_PROGRESSION_JS.index('class="session-block"') :
         REVIEW_PROGRESSION_JS.index('class="session-detail-popunder"')
     ]
-    assert 'm-label">Best' in row_metrics
-    assert 'm-label">Median' in row_metrics
-    assert 'm-label">IQR' in row_metrics
-    assert "lap-gap" not in row_metrics
-    assert "formatLapGapMs" not in row_metrics
+    assert "helpers.renderSessionCardBody(s, state, { showCombo: false })" in row
+    assert "lap-gap" not in row
+    assert "formatLapGapMs" not in row
     # Best-lap highlight and Auto-trim strikethrough stay.
     assert 'lap.is_best ? " best"' in REVIEW_PROGRESSION_JS
     assert "state.trimOutliers && lap.is_outlier" in REVIEW_PROGRESSION_JS

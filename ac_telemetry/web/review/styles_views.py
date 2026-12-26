@@ -186,6 +186,12 @@ REVIEW_VIEWS_CSS = """
       overflow-wrap: anywhere;
       white-space: pre-line;
     }
+    /* Unbounded lists (All stints phone) keep one notes line; Pace Progression shows the rest. */
+    .session-item-notes.notes-one-line {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
     .session-race-result {
       font-size: 12px;
       color: var(--text-muted);
@@ -367,6 +373,9 @@ REVIEW_VIEWS_CSS = """
     }
     @media (max-width: 520px) {
       .session-item { flex-direction: column; align-items: flex-start; }
+      .session-item-main { width: 100%; }
+      /* A date · track · car title takes its own line so pill, GT, hash and 0 laps stay together. */
+      .session-item-title.combo-title { flex-basis: 100%; }
       .kpi-value { font-size: 18px; }
       .race-filter-row { align-items: flex-start; }
       .race-filter-label { width: 100%; }

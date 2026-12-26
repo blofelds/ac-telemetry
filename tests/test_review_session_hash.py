@@ -37,12 +37,9 @@ def test_progression_sessions_list_renders_session_hash_after_badges() -> None:
     list_start = REVIEW_PROGRESSION_JS.index("const sessionListHtml = comboSessions")
     list_end = REVIEW_PROGRESSION_JS.index(".join(\"\");", list_start)
     list_block = REVIEW_PROGRESSION_JS[list_start:list_end]
-    assert "helpers.renderTypePill(s.effective_type, s.is_legacy_blank_type)" in list_block
-    assert '(s.gt_confirmed ? helpers.renderGtBadge() : "")' in list_block
-    assert "helpers.renderSessionHash(s)" in list_block
-    assert list_block.index("helpers.renderTypePill") < list_block.index(
-        "helpers.renderGtBadge"
-    ) < list_block.index("helpers.renderSessionHash(s)")
+    # Type, GT, then hash come from the shared card head.
+    assert "helpers.renderSessionCardBody(s, state, { showCombo: false })" in list_block
+    assert "session-item-head" not in list_block
 
     # Pop-under identity lives on the session row; the detail panel does not repeat it.
     detail_start = REVIEW_PROGRESSION_JS.index("function renderSessionDetailHtml")
@@ -58,16 +55,9 @@ def test_overview_recent_session_buttons_render_session_hash_after_badges() -> N
     start = REVIEW_OVERVIEW_JS.index("const recentItemsHtml")
     end = REVIEW_OVERVIEW_JS.index(".join(\"\");", start)
     block = REVIEW_OVERVIEW_JS[start:end]
-    head_start = block.index("session-item-head")
-    head_block = block[head_start:]
-    assert "helpers.renderTypePill(s.effective_type, s.is_legacy_blank_type)" in head_block
-    assert "gtTag" in head_block
-    assert "helpers.renderSessionHash(s)" in head_block
-    assert head_block.index("helpers.renderTypePill") < head_block.index("gtTag") < head_block.index(
-        "helpers.renderSessionHash(s)"
-    )
-    # Keep empty-lap badge after the quiet hash so type / GT / hash stay grouped.
-    assert head_block.index("helpers.renderSessionHash(s)") < head_block.index("emptyTag")
+    # Type, GT, hash, then 0 laps come from the shared card head.
+    assert "helpers.renderSessionCardBody(s, state)" in block
+    assert "session-item-head" not in block
 
 
 def test_overview_pb_matrix_rows_render_pb_session_hash_after_badges() -> None:
@@ -103,15 +93,12 @@ def test_all_stints_rows_and_cards_render_session_hash_beside_date() -> None:
     assert table_block.count("renderSessionHash") == 1
     assert "clipboard" not in REVIEW_ALL_STINTS_JS
 
-    cards_start = table_end
-    cards_end = REVIEW_ALL_STINTS_JS.index("function renderAllStintsView")
-    head_start = REVIEW_ALL_STINTS_JS.index("session-item-head", cards_start)
-    head_end = REVIEW_ALL_STINTS_JS.index("session-item-metrics", head_start)
-    head_block = REVIEW_ALL_STINTS_JS[head_start:head_end]
-    assert head_end < cards_end
-    assert head_block.index(
-        "helpers.renderTypePill(s.effective_type, s.is_legacy_blank_type)"
-    ) < head_block.index("helpers.renderSessionHash(s)")
+    # Phone cards take type, GT, then hash from the shared card head.
+    cards_block = REVIEW_ALL_STINTS_JS[
+        table_end : REVIEW_ALL_STINTS_JS.index("function renderAllStintsView")
+    ]
+    assert "helpers.renderSessionCardBody(s, state, { notesLines: 1 })" in cards_block
+    assert "session-item-head" not in cards_block
 
     css_start = REVIEW_VIEWS_CSS.index(".all-stints-date {")
     assert "white-space: nowrap" in REVIEW_VIEWS_CSS[css_start : css_start + 60]
