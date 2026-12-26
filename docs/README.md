@@ -58,6 +58,7 @@ Candidates as work lands:
 
 | Date | Change |
 | --- | --- |
+| 2026-12-26 | Review All stints rows show the session hash beside the date |
 | 2026-12-26 | Review notes search matches a session id prefix of four or more characters (`65e7`, `-65e7`) |
 | 2026-12-26 | Review Pace Progression session detail shows each lap gap versus session best |
 | 2026-12-26 | Review footer crescent switches dark and Clean Light after the build SHA |
