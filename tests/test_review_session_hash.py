@@ -37,12 +37,9 @@ def test_progression_sessions_list_renders_session_hash_after_badges() -> None:
     list_start = REVIEW_PROGRESSION_JS.index("const sessionListHtml = comboSessions")
     list_end = REVIEW_PROGRESSION_JS.index(".join(\"\");", list_start)
     list_block = REVIEW_PROGRESSION_JS[list_start:list_end]
-    assert "helpers.renderTypePill(s.effective_type, s.is_legacy_blank_type)" in list_block
-    assert '(s.gt_confirmed ? helpers.renderGtBadge() : "")' in list_block
-    assert "helpers.renderSessionHash(s)" in list_block
-    assert list_block.index("helpers.renderTypePill") < list_block.index(
-        "helpers.renderGtBadge"
-    ) < list_block.index("helpers.renderSessionHash(s)")
+    # Type, GT, then hash come from the shared card head.
+    assert "helpers.renderSessionCardBody(s, state, { showCombo: false })" in list_block
+    assert "session-item-head" not in list_block
 
     # Pop-under identity lives on the session row; the detail panel does not repeat it.
     detail_start = REVIEW_PROGRESSION_JS.index("function renderSessionDetailHtml")

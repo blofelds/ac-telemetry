@@ -80,7 +80,6 @@ REVIEW_PROGRESSION_JS = r"""
       .map((s, idx) => {
         const expanded = inspected && inspected.session_id === s.session_id;
         const detailId = "prog-session-detail-" + idx;
-        const iqrText = s.iqr_ms != null ? (s.iqr_ms / 1000).toFixed(3) + "s" : "--";
         const btnStyle = expanded
           ? "border-color:var(--accent);background:var(--accent-soft)"
           : "";
@@ -93,32 +92,7 @@ REVIEW_PROGRESSION_JS = r"""
             ' aria-expanded="' + (expanded ? "true" : "false") + '"' +
             ' aria-controls="' + detailId + '"' +
             (btnStyle ? ' style="' + btnStyle + '"' : "") + ">" +
-            '<div class="session-item-main">' +
-              '<div class="session-item-head">' +
-                '<span class="session-item-title">' + esc(s.date_label) + "</span>" +
-                helpers.renderTypePill(s.effective_type, s.is_legacy_blank_type) +
-                (s.gt_confirmed ? helpers.renderGtBadge() : "") +
-                helpers.renderSessionHash(s) +
-              "</div>" +
-              '<div class="session-item-notes">' + esc(s.notes || "No session notes") + "</div>" +
-              helpers.renderRaceResultLine(s) +
-            "</div>" +
-            '<div class="session-item-metrics">' +
-              '<div class="metric-col">' +
-                '<div class="m-label">Best</div>' +
-                '<div class="m-val' + (s.best_ms != null ? " best" : "") + '">' +
-                  esc(s.best_time) +
-                "</div>" +
-              "</div>" +
-              '<div class="metric-col">' +
-                '<div class="m-label">Median</div>' +
-                '<div class="m-val">' + esc(s.median_time) + "</div>" +
-              "</div>" +
-              '<div class="metric-col">' +
-                '<div class="m-label">IQR</div>' +
-                '<div class="m-val">' + esc(iqrText) + "</div>" +
-              "</div>" +
-            "</div>" +
+            helpers.renderSessionCardBody(s, state, { showCombo: false }) +
             "</button>" +
             '<div id="' + detailId + '" class="session-detail-popunder" role="region"' +
             ' aria-label="Session detail"' +
