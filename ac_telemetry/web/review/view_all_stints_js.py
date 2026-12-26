@@ -36,7 +36,7 @@ REVIEW_ALL_STINTS_JS = r"""
             ' data-sid="' + esc(s.session_id) + '"' +
             ' data-track="' + esc(s.track) + '"' +
             ' data-car="' + esc(s.car) + '">' +
-            "<td>" + esc(s.date_label) + "</td>" +
+            '<td class="all-stints-date">' + esc(s.date_label) + " " + helpers.renderSessionHash(s) + "</td>" +
             "<td>" + esc(s.track) + "</td>" +
             "<td>" + esc(s.car) + "</td>" +
             "<td>" + helpers.renderTypePill(s.effective_type, s.is_legacy_blank_type) + "</td>" +
@@ -82,6 +82,7 @@ REVIEW_ALL_STINTS_JS = r"""
                   esc(s.date_label + " · " + s.track + " · " + s.car) +
                 "</span>" +
                 helpers.renderTypePill(s.effective_type, s.is_legacy_blank_type) +
+                helpers.renderSessionHash(s) +
               "</div>" +
             "</div>" +
             '<div class="session-item-metrics">' +
