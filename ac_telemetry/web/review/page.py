@@ -78,8 +78,8 @@ __REVIEW_CSS__
           type="text"
           class="ctrl ctrl-search"
           id="filter-notes"
-          aria-label="Search session and lap notes"
-          placeholder='Search notes (e.g. "soft", "tyre", "traffic", "-traffic")'
+          aria-label="Search session and lap notes, or a session id"
+          placeholder='Search notes or session id (e.g. "tyre", "-traffic", "65e7")'
           autocomplete="off"
         />
 
