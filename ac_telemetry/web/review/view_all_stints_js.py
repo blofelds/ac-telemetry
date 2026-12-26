@@ -4,17 +4,6 @@ from __future__ import annotations
 
 REVIEW_ALL_STINTS_JS = r"""
 (function () {
-  function iqrText(session) {
-    return session.iqr_ms != null ? (session.iqr_ms / 1000).toFixed(3) + "s" : "--";
-  }
-
-  function lapsText(session, state) {
-    if (state.trimOutliers && session.outlier_count > 0) {
-      return session.visible_lap_count + "/" + session.lap_count;
-    }
-    return String(session.visible_lap_count);
-  }
-
   function emptyCopy(summary) {
     if ((summary.total_sessions || 0) === 0) {
       return (
@@ -42,8 +31,8 @@ REVIEW_ALL_STINTS_JS = r"""
             "<td>" + helpers.renderTypePill(s.effective_type, s.is_legacy_blank_type) + "</td>" +
             '<td class="pb-cell">' + esc(s.best_time) + "</td>" +
             "<td>" + esc(s.median_time) + "</td>" +
-            "<td>" + esc(iqrText(s)) + "</td>" +
-            "<td>" + esc(lapsText(s, state)) + "</td>" +
+            "<td>" + esc(helpers.sessionIqrText(s)) + "</td>" +
+            "<td>" + esc(helpers.sessionLapsText(s, state.trimOutliers)) + "</td>" +
           "</tr>"
         );
       })
@@ -76,31 +65,7 @@ REVIEW_ALL_STINTS_JS = r"""
             ' data-sid="' + esc(s.session_id) + '"' +
             ' data-track="' + esc(s.track) + '"' +
             ' data-car="' + esc(s.car) + '">' +
-            '<div class="session-item-main">' +
-              '<div class="session-item-head">' +
-                '<span class="session-item-title">' +
-                  esc(s.date_label + " · " + s.track + " · " + s.car) +
-                "</span>" +
-                helpers.renderTypePill(s.effective_type, s.is_legacy_blank_type) +
-                helpers.renderSessionHash(s) +
-              "</div>" +
-            "</div>" +
-            '<div class="session-item-metrics">' +
-              '<div class="metric-col">' +
-                '<div class="m-label">Best</div>' +
-                '<div class="m-val' + (s.best_ms != null ? " best" : "") + '">' +
-                  esc(s.best_time) +
-                "</div>" +
-              "</div>" +
-              '<div class="metric-col">' +
-                '<div class="m-label">Median</div>' +
-                '<div class="m-val">' + esc(s.median_time) + "</div>" +
-              "</div>" +
-              '<div class="metric-col">' +
-                '<div class="m-label">Laps</div>' +
-                '<div class="m-val">' + esc(lapsText(s, state)) + "</div>" +
-              "</div>" +
-            "</div>" +
+            helpers.renderSessionCardBody(s, state, { notesLines: 1 }) +
           "</button>"
         );
       })

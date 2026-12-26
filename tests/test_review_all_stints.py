@@ -44,9 +44,9 @@ def test_all_stints_lists_filtered_sessions_with_type_pills_and_phone_cards() ->
         "hide-phone",
         "show-phone",
         "No sessions in current filter view.",
-        'm-label">Best',
-        'm-label">Median',
-        'm-label">Laps',
+        "helpers.renderSessionCardBody(s, state, { notesLines: 1 })",
+        "helpers.sessionIqrText(s)",
+        "helpers.sessionLapsText(s, state.trimOutliers)",
     ):
         assert marker in REVIEW_ALL_STINTS_JS
 

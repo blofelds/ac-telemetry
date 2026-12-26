@@ -93,15 +93,12 @@ def test_all_stints_rows_and_cards_render_session_hash_beside_date() -> None:
     assert table_block.count("renderSessionHash") == 1
     assert "clipboard" not in REVIEW_ALL_STINTS_JS
 
-    cards_start = table_end
-    cards_end = REVIEW_ALL_STINTS_JS.index("function renderAllStintsView")
-    head_start = REVIEW_ALL_STINTS_JS.index("session-item-head", cards_start)
-    head_end = REVIEW_ALL_STINTS_JS.index("session-item-metrics", head_start)
-    head_block = REVIEW_ALL_STINTS_JS[head_start:head_end]
-    assert head_end < cards_end
-    assert head_block.index(
-        "helpers.renderTypePill(s.effective_type, s.is_legacy_blank_type)"
-    ) < head_block.index("helpers.renderSessionHash(s)")
+    # Phone cards take type, GT, then hash from the shared card head.
+    cards_block = REVIEW_ALL_STINTS_JS[
+        table_end : REVIEW_ALL_STINTS_JS.index("function renderAllStintsView")
+    ]
+    assert "helpers.renderSessionCardBody(s, state, { notesLines: 1 })" in cards_block
+    assert "session-item-head" not in cards_block
 
     css_start = REVIEW_VIEWS_CSS.index(".all-stints-date {")
     assert "white-space: nowrap" in REVIEW_VIEWS_CSS[css_start : css_start + 60]
